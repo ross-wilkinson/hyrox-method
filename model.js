@@ -52,6 +52,25 @@ export const VO2_SESSION = [
   { label: 'Cool-down', minutes: 10, kind: 'easy', zone: 'Z1' },
 ];
 
+/**
+ * The Norwegian 4×4 (Helgerud et al., Med Sci Sports Exerc 2007;39:665–71): four 4-min efforts at
+ * 90–95% HRmax, each followed by 3 min of active recovery at 70% HRmax. The study set targets as
+ * %HRmax, so this session keeps them; the warm-up and cool-down follow the manual (§9.3).
+ */
+export const NORWEGIAN_4X4 = [
+  { label: 'RAMP warm-up', minutes: 10, kind: 'prep', zone: null },
+  ...[1, 2, 3, 4].flatMap((n) => [
+    { label: `Effort ${n}`, minutes: 4, kind: 'work', hrMax: [0.9, 0.95] },
+    ...(n < 4 ? [{ label: 'Active recovery', minutes: 3, kind: 'easy', hrMax: [0.7, 0.7] }] : []),
+  ]),
+  { label: 'Cool-down', minutes: 10, kind: 'easy', zone: 'Z1' },
+];
+
+/** Share of heart-rate reserve that a given share of HRmax works out to for this athlete. */
+export function hrMaxToReserve(hrRest, hrMax, fraction) {
+  return (fraction * hrMax - hrRest) / (hrMax - hrRest);
+}
+
 /** Quality gate for Z5 VO2max work (manual §9.4). */
 export const VO2_GATE = { fraction: 0.88, withinSeconds: 90, consecutiveReps: 2 };
 

@@ -40,16 +40,22 @@
 
     <section class="panel" aria-labelledby="fxf-heading">
       <p class="eyebrow">2 &middot; One session, done properly</p>
-      <h2 id="fxf-heading">Four minutes on, four minutes off</h2>
+      <h2 id="fxf-heading">Four by four, two ways</h2>
       <p>
-        A VO2max session works in efforts of three to five minutes, with as much easy time as hard. Four efforts of
-        four minutes sit in the middle of that range. The common mistake is to cut the recovery short. Then the
-        next effort never reaches its target, and the session quietly becomes threshold work. The targets below come
-        from your own zones, so they mean the same thing on any machine.
+        A VO2max session works in hard efforts of three to five minutes. Four efforts of four minutes is the classic
+        version. It comes from a Norwegian study and sits in the middle of that range. The common mistake is to cut
+        the recovery short. Then the next effort never reaches its target, and the session quietly becomes threshold
+        work. Pick a version below. Its targets come from your own heart rate, so they mean the same thing on any
+        machine.
       </p>
+      <fieldset id="session-pick" class="seg">
+        <legend class="sr-only">Session version</legend>
+        <label><input type="radio" name="session" value="norwegian" checked /> Norwegian 4&times;4</label>
+        <label><input type="radio" name="session" value="manual" /> Coaching manual</label>
+      </fieldset>
       <div id="fxf"></div>
       <ul id="fxf-legend" class="legend"></ul>
-      <p class="note"><strong>The quality gate.</strong> <span id="fxf-gate"></span></p>
+      <p class="note" id="fxf-note"></p>
     </section>
 
     <section class="panel" aria-labelledby="ready-heading">
