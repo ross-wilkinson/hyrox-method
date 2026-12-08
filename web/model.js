@@ -37,15 +37,23 @@ export function zoneBands(hrRest, hrMax, thresholdHr = null) {
   return ZONES.map((z, i) => ({ ...z, loBpm: edges[i], hiBpm: edges[i + 1] }));
 }
 
-/** The 38-minute 4×4 session: 8 min easy, 2 min rest, then four rounds of 4 min hard and 3 min easy. */
-export const FOUR_BY_FOUR = [
-  { label: 'Warm-up', minutes: 8, kind: 'easy', fraction: [0.45, 0.6] },
-  { label: 'Rest', minutes: 2, kind: 'rest', fraction: null },
+/**
+ * A Z5 VO2max session built only from the manual's rules: RAMP warm-up 8–15 min and a primer of
+ * strides 3–8 min (§9.3), work of 3–5 min at 1:1 in Z5 (§3), and a Z1 cool-down of 5–15 min (§9.3).
+ * Each block names the zone it targets, so the bpm come from the athlete's own zone table.
+ */
+export const VO2_SESSION = [
+  { label: 'RAMP warm-up', minutes: 10, kind: 'prep', zone: null },
+  { label: 'Primer: strides', minutes: 4, kind: 'prep', zone: null },
   ...[1, 2, 3, 4].flatMap((n) => [
-    { label: `Interval ${n}`, minutes: 4, kind: 'work', fraction: [0.85, 0.95] },
-    { label: 'Easy', minutes: 3, kind: 'easy', fraction: [0.45, 0.6] },
+    { label: `Effort ${n}`, minutes: 4, kind: 'work', zone: 'Z5' },
+    { label: 'Recovery', minutes: 4, kind: 'easy', zone: 'Z1' },
   ]),
+  { label: 'Cool-down', minutes: 10, kind: 'easy', zone: 'Z1' },
 ];
+
+/** Quality gate for Z5 VO2max work (manual §9.4). */
+export const VO2_GATE = { fraction: 0.88, withinSeconds: 90, consecutiveReps: 2 };
 
 /**
  * Readiness gate (manual §9.11). Each input is "in range" or not against the athlete's own normal.

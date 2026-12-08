@@ -30,3 +30,5 @@ rect.rest { fill: var(--rest); }
 .pill { display: inline-flex; gap: 6px; align-items: center; padding: 2px 10px; border-radius: 999px; border: 1px solid currentColor; font-size: 13px; font-weight: 600; white-space: nowrap; }
 .pill.green { color: var(--g); } .pill.amber { color: var(--a); } .pill.red { color: var(--r); }
 .verdict-cell { white-space: nowrap; }
+rect.prep { fill: var(--rest); }
+.sw.prep { background: var(--rest); }

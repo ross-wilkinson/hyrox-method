@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FOUR_BY_FOUR, changeVerdict, estimateHrMax, karvonen, readiness, zoneBands } from '../web/model.js';
+import { VO2_SESSION, changeVerdict, estimateHrMax, karvonen, readiness, zoneBands } from '../web/model.js';
 
 test('Karvonen and the HRmax estimate', () => {
   assert.equal(karvonen(50, 190, 0.5), 120);
@@ -21,9 +21,18 @@ test('a measured threshold becomes the Z3/Z4 boundary', () => {
   assert.ok(Math.abs(z[4].loBpm - (165 + 0.52 * 20)) < 1e-9);
 });
 
-test('4x4 session lasts 38 minutes with four 4-minute efforts', () => {
-  assert.equal(FOUR_BY_FOUR.reduce((s, b) => s + b.minutes, 0), 38);
-  assert.equal(FOUR_BY_FOUR.filter((b) => b.kind === 'work' && b.minutes === 4).length, 4);
+test('VO2max session follows the manual: 3–5 min efforts at 1:1, warm-up and cool-down in range', () => {
+  const work = VO2_SESSION.filter((b) => b.kind === 'work');
+  assert.equal(work.length, 4);
+  for (const [i, b] of VO2_SESSION.entries()) {
+    if (b.kind !== 'work') continue;
+    assert.ok(b.minutes >= 3 && b.minutes <= 5);
+    assert.equal(b.zone, 'Z5');
+    assert.equal(VO2_SESSION[i + 1].minutes, b.minutes);
+  }
+  assert.ok(VO2_SESSION[0].minutes >= 8 && VO2_SESSION[0].minutes <= 15);
+  assert.ok(VO2_SESSION.at(-1).minutes >= 5 && VO2_SESSION.at(-1).minutes <= 15);
+  assert.equal(VO2_SESSION.reduce((s, b) => s + b.minutes, 0), 56);
 });
 
 test('readiness gate', () => {
