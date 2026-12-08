@@ -1,0 +1,32 @@
+:root { --work: #0066cc; --easy: #8ab4e8; --rest: #c7c7cc; --g: #1d7d3a; --a: #8a5a00; --r: #b3261e; }
+@media (prefers-color-scheme: dark) { :root { --work: #2997ff; --easy: #24508a; --rest: #48484a; --g: #30d158; --a: #ffd60a; --r: #ff6961; } }
+h1 { max-width: 860px; }
+.panel > p { max-width: 760px; margin: 0 0 16px; }
+.panel .eyebrow { margin-bottom: 4px; }
+.table-wrap { overflow-x: auto; margin-top: 12px; }
+table { width: 100%; border-collapse: collapse; font-size: 15px; }
+th, td { text-align: left; padding: 10px 12px; border-top: 1px solid var(--border); vertical-align: top; }
+thead th { white-space: nowrap; border-top: none; color: var(--muted); font-weight: 600; font-size: 13px; }
+tbody th { font-weight: 600; white-space: nowrap; }
+.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.muted { color: var(--muted); font-weight: 400; }
+table input { width: 100px; }
+rect.work { fill: var(--work); }
+rect.easy { fill: var(--easy); }
+rect.rest { fill: var(--rest); }
+.blk { fill: var(--fg); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tick { fill: var(--muted); font-size: 12px; }
+.legend { list-style: none; display: flex; flex-wrap: wrap; gap: 8px 24px; padding: 0; margin: 8px 0 0; font-size: 14px; color: var(--muted); }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 8px; vertical-align: -1px; }
+.sw.work { background: var(--work); } .sw.easy { background: var(--easy); } .sw.rest { background: var(--rest); }
+.checks { display: flex; flex-direction: column; gap: 10px; }
+.checks label { flex-direction: row; align-items: center; gap: 10px; font-size: 16px; color: var(--fg); }
+.checks label.inline input { width: 90px; }
+.light { margin-top: 16px; padding: 16px 20px; border-radius: 14px; border: 1px solid var(--border); font-size: 17px; }
+.light .icon { margin-right: 8px; }
+.light.green { border-left: 6px solid var(--g); } .light.green .icon { color: var(--g); }
+.light.amber { border-left: 6px solid var(--a); } .light.amber .icon { color: var(--a); }
+.light.red { border-left: 6px solid var(--r); } .light.red .icon { color: var(--r); }
+.pill { display: inline-flex; gap: 6px; align-items: center; padding: 2px 10px; border-radius: 999px; border: 1px solid currentColor; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.pill.green { color: var(--g); } .pill.amber { color: var(--a); } .pill.red { color: var(--r); }
+.verdict-cell { white-space: nowrap; }
