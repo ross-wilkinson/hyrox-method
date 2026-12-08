@@ -1,4 +1,4 @@
-import { FOUR_BY_FOUR, changeVerdict, estimateHrMax, karvonen, readiness, zoneBands } from './model.js';
+import { VO2_GATE, VO2_SESSION, changeVerdict, estimateHrMax, karvonen, readiness, zoneBands } from './model.js';
 
 const $ = (id) => document.getElementById(id);
 const num = (id) => {
@@ -7,7 +7,8 @@ const num = (id) => {
 };
 const bpm = (v) => Math.round(v);
 
-const STATIONS = ['Runs (8 × 1 km)', 'SkiErg', 'Sled push', 'Sled pull', 'Burpee broad jumps', 'Rowing', 'Farmers carry', 'Sandbag lunges', 'Wall balls'];
+// Race order, distances and reps from the HYROX 2025/26 Singles Rulebook R1, section 9.
+const STATIONS = ['Runs (8 × 1 km)', 'SkiErg, 1,000 m', 'Sled push, 50 m', 'Sled pull, 50 m', 'Burpee broad jumps, 80 m', 'Rowing, 1,000 m', 'Farmers carry, 200 m', 'Sandbag lunges, 100 m', 'Wall balls, 100 reps'];
 const LIGHT = {
   better: { icon: '▲', label: 'Real improvement', cls: 'green' },
   noise: { icon: '●', label: 'Within noise', cls: 'amber' },
@@ -44,30 +45,31 @@ function renderZones(a) {
       .join('')}</tbody>`;
 }
 
-function renderFourByFour(a) {
-  const total = FOUR_BY_FOUR.reduce((s, b) => s + b.minutes, 0);
+function renderSession(a) {
+  const bands = Object.fromEntries(zoneBands(a.hrRest, a.hrMax, a.threshold).map((z) => [z.id, z]));
+  const range = (id) => `${bpm(bands[id].loBpm)}–${bpm(bands[id].hiBpm)}`;
+  const total = VO2_SESSION.reduce((s, b) => s + b.minutes, 0);
   const W = 900, H = 150, L = 8, R = 8, top = 34, barH = 64;
   const scale = (W - L - R) / total;
   let t = 0;
-  const blocks = FOUR_BY_FOUR.map((b) => {
+  const blocks = VO2_SESSION.map((b) => {
     const x = L + t * scale;
     const w = b.minutes * scale;
     t += b.minutes;
-    const target = b.fraction ? `${bpm(karvonen(a.hrRest, a.hrMax, b.fraction[0]))}–${bpm(karvonen(a.hrRest, a.hrMax, b.fraction[1]))}` : '';
-    const h = b.kind === 'work' ? barH : b.kind === 'easy' ? barH * 0.5 : barH * 0.15;
+    const target = b.zone ? range(b.zone) : '';
+    const h = b.kind === 'work' ? barH : b.kind === 'easy' ? barH * 0.4 : barH * 0.25;
     const label = b.kind === 'work' ? `<text class="blk" x="${x + w / 2}" y="${top + barH - h - 8}" text-anchor="middle">${target}</text>` : '';
     return `<g><rect class="${b.kind}" x="${x + 1}" y="${top + barH - h}" width="${w - 2}" height="${h}" rx="4"><title>${b.label}: ${b.minutes} min${target ? `, ${target} bpm` : ''}</title></rect>${label}</g>`;
   }).join('');
-  const ticks = [0, 10, 20, 30, 38]
-    .map((m) => `<text class="tick" x="${L + m * scale}" y="${top + barH + 20}" text-anchor="${m === 0 ? 'start' : m === 38 ? 'end' : 'middle'}">${m} min</text>`)
+  const ticks = [0, 14, 46, total]
+    .map((m) => `<text class="tick" x="${L + m * scale}" y="${top + barH + 20}" text-anchor="${m === 0 ? 'start' : m === total ? 'end' : 'middle'}">${m} min</text>`)
     .join('');
-  $('fxf').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="38-minute session: 8 minutes easy, 2 minutes rest, then four 4-minute intervals each followed by 3 easy minutes">${blocks}${ticks}</svg>`;
-  const work = FOUR_BY_FOUR.find((b) => b.kind === 'work').fraction;
-  const easy = FOUR_BY_FOUR.find((b) => b.kind === 'easy').fraction;
+  $('fxf').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${total}-minute session: 10-minute warm-up, 4 minutes of strides, four 4-minute Zone 5 efforts each followed by 4 minutes in Zone 1, then a 10-minute cool-down">${blocks}${ticks}</svg>`;
   $('fxf-legend').innerHTML = `
-    <li><span class="sw work"></span>Hard: 4 min at ${bpm(karvonen(a.hrRest, a.hrMax, work[0]))}–${bpm(karvonen(a.hrRest, a.hrMax, work[1]))} bpm (85–95% of reserve)</li>
-    <li><span class="sw easy"></span>Easy: ${bpm(karvonen(a.hrRest, a.hrMax, easy[0]))}–${bpm(karvonen(a.hrRest, a.hrMax, easy[1]))} bpm (Zone 2)</li>
-    <li><span class="sw rest"></span>Rest</li>`;
+    <li><span class="sw work"></span>Effort: 4 min in Zone 5, ${range('Z5')} bpm</li>
+    <li><span class="sw easy"></span>Recovery and cool-down: Zone 1, ${range('Z1')} bpm</li>
+    <li><span class="sw rest"></span>Warm-up and strides: no heart-rate target</li>`;
+  $('fxf-gate').textContent = `Stop the set if heart rate fails to reach ${bpm(karvonen(a.hrRest, a.hrMax, VO2_GATE.fraction))} bpm (88% of reserve) within ${VO2_GATE.withinSeconds} seconds on two efforts in a row.`;
 }
 
 function renderReadiness() {
@@ -109,7 +111,7 @@ function renderBoard() {
 function renderAll() {
   const a = anchors();
   renderZones(a);
-  renderFourByFour(a);
+  renderSession(a);
 }
 
 buildBoard();
