@@ -1,0 +1,121 @@
+import { FOUR_BY_FOUR, changeVerdict, estimateHrMax, karvonen, readiness, zoneBands } from './model.js';
+
+const $ = (id) => document.getElementById(id);
+const num = (id) => {
+  const v = $(id).value.trim();
+  return v === '' ? null : Number(v);
+};
+const bpm = (v) => Math.round(v);
+
+const STATIONS = ['Runs (8 × 1 km)', 'SkiErg', 'Sled push', 'Sled pull', 'Burpee broad jumps', 'Rowing', 'Farmers carry', 'Sandbag lunges', 'Wall balls'];
+const LIGHT = {
+  better: { icon: '▲', label: 'Real improvement', cls: 'green' },
+  noise: { icon: '●', label: 'Within noise', cls: 'amber' },
+  worse: { icon: '▼', label: 'Real decline', cls: 'red' },
+  none: { icon: '', label: '—', cls: '' },
+};
+const READY = {
+  green: { icon: '●', label: 'Green' },
+  amber: { icon: '◆', label: 'Amber' },
+  red: { icon: '■', label: 'Red' },
+};
+
+function anchors() {
+  const hrRest = num('hr-rest') ?? 55;
+  const measuredMax = num('hr-max');
+  const hrMax = measuredMax ?? estimateHrMax(num('age') ?? 35);
+  const threshold = num('hr-threshold');
+  const validThreshold = threshold && threshold > hrRest && threshold < hrMax ? threshold : null;
+  return { hrRest, hrMax, estimated: measuredMax === null, threshold: validThreshold };
+}
+
+function renderZones(a) {
+  const bands = zoneBands(a.hrRest, a.hrMax, a.threshold);
+  $('zone-note').textContent = [
+    a.estimated ? `Maximum estimated as 208 − 0.7 × age = ${bpm(a.hrMax)} bpm. Treat these zones as provisional until you test it.` : `Maximum ${bpm(a.hrMax)} bpm, as tested.`,
+    a.threshold ? 'Zones are fitted to your tested threshold.' : 'Add a tested threshold to fit the zones to you.',
+  ].join(' ');
+  $('zone-table').innerHTML = `
+    <thead><tr><th>Zone</th><th>Heart rate</th><th>Effort (1–10)</th><th>Borg (6–20)</th><th>What it builds</th></tr></thead>
+    <tbody>${bands
+      .map(
+        (z) => `<tr><th scope="row">${z.id} <span class="muted">${z.name}</span></th><td class="num">${bpm(z.loBpm)}–${bpm(z.hiBpm)} bpm</td><td class="num">${z.rpe}</td><td class="num">${z.borg}</td><td>${z.aim}</td></tr>`,
+      )
+      .join('')}</tbody>`;
+}
+
+function renderFourByFour(a) {
+  const total = FOUR_BY_FOUR.reduce((s, b) => s + b.minutes, 0);
+  const W = 900, H = 150, L = 8, R = 8, top = 34, barH = 64;
+  const scale = (W - L - R) / total;
+  let t = 0;
+  const blocks = FOUR_BY_FOUR.map((b) => {
+    const x = L + t * scale;
+    const w = b.minutes * scale;
+    t += b.minutes;
+    const target = b.fraction ? `${bpm(karvonen(a.hrRest, a.hrMax, b.fraction[0]))}–${bpm(karvonen(a.hrRest, a.hrMax, b.fraction[1]))}` : '';
+    const h = b.kind === 'work' ? barH : b.kind === 'easy' ? barH * 0.5 : barH * 0.15;
+    const label = b.kind === 'work' ? `<text class="blk" x="${x + w / 2}" y="${top + barH - h - 8}" text-anchor="middle">${target}</text>` : '';
+    return `<g><rect class="${b.kind}" x="${x + 1}" y="${top + barH - h}" width="${w - 2}" height="${h}" rx="4"><title>${b.label}: ${b.minutes} min${target ? `, ${target} bpm` : ''}</title></rect>${label}</g>`;
+  }).join('');
+  const ticks = [0, 10, 20, 30, 38]
+    .map((m) => `<text class="tick" x="${L + m * scale}" y="${top + barH + 20}" text-anchor="${m === 0 ? 'start' : m === 38 ? 'end' : 'middle'}">${m} min</text>`)
+    .join('');
+  $('fxf').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="38-minute session: 8 minutes easy, 2 minutes rest, then four 4-minute intervals each followed by 3 easy minutes">${blocks}${ticks}</svg>`;
+  const work = FOUR_BY_FOUR.find((b) => b.kind === 'work').fraction;
+  const easy = FOUR_BY_FOUR.find((b) => b.kind === 'easy').fraction;
+  $('fxf-legend').innerHTML = `
+    <li><span class="sw work"></span>Hard: 4 min at ${bpm(karvonen(a.hrRest, a.hrMax, work[0]))}–${bpm(karvonen(a.hrRest, a.hrMax, work[1]))} bpm (85–95% of reserve)</li>
+    <li><span class="sw easy"></span>Easy: ${bpm(karvonen(a.hrRest, a.hrMax, easy[0]))}–${bpm(karvonen(a.hrRest, a.hrMax, easy[1]))} bpm (Zone 2)</li>
+    <li><span class="sw rest"></span>Rest</li>`;
+}
+
+function renderReadiness() {
+  const outOfRange = [...document.querySelectorAll('[data-range]')].map((el) => el.checked);
+  const r = readiness({ outOfRange, rhrAboveBaselineBpm: num('rhr-delta') ?? 0, pain: $('pain').checked });
+  const s = READY[r.status];
+  $('ready-result').className = `light ${r.status}`;
+  $('ready-result').innerHTML = `<span class="icon" aria-hidden="true">${s.icon}</span><strong>${s.label}.</strong> ${r.action}`;
+}
+
+function buildBoard() {
+  $('board').innerHTML = `
+    <thead><tr><th>Station</th><th>Baseline (s)</th><th>Today (s)</th><th>Typical error (s)</th><th>Verdict</th></tr></thead>
+    <tbody>${STATIONS.map(
+      (name, i) => `<tr><th scope="row">${name}</th>
+        <td><input aria-label="${name} baseline" data-i="${i}" data-f="b" type="number" min="0" /></td>
+        <td><input aria-label="${name} today" data-i="${i}" data-f="t" type="number" min="0" /></td>
+        <td><input aria-label="${name} typical error" data-i="${i}" data-f="e" type="number" min="0" /></td>
+        <td id="v${i}" class="verdict-cell"></td></tr>`,
+    ).join('')}</tbody>`;
+  // One worked example so the board isn't empty on first view.
+  const ex = { b: 300, t: 288, e: 5 };
+  for (const [f, v] of Object.entries(ex)) document.querySelector(`[data-i="1"][data-f="${f}"]`).value = v;
+}
+
+function renderBoard() {
+  STATIONS.forEach((_, i) => {
+    const get = (f) => {
+      const v = document.querySelector(`[data-i="${i}"][data-f="${f}"]`).value;
+      return v === '' ? NaN : Number(v);
+    };
+    const r = changeVerdict(get('b'), get('t'), get('e'));
+    const l = LIGHT[r.status];
+    const detail = r.status === 'none' ? '' : ` <span class="muted">${r.delta > 0 ? '+' : ''}${r.delta.toFixed(0)} s vs ±${r.threshold.toFixed(1)} s</span>`;
+    $(`v${i}`).innerHTML = l.cls ? `<span class="pill ${l.cls}"><span aria-hidden="true">${l.icon}</span> ${l.label}</span>${detail}` : l.label;
+  });
+}
+
+function renderAll() {
+  const a = anchors();
+  renderZones(a);
+  renderFourByFour(a);
+}
+
+buildBoard();
+$('zone-form').addEventListener('input', renderAll);
+$('ready-form').addEventListener('input', renderReadiness);
+$('board').addEventListener('input', renderBoard);
+renderAll();
+renderReadiness();
+renderBoard();

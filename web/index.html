@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Training for HYROX: the method</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="hyrox.css" />
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">Applied training &middot; draft</p>
+      <h1>It&rsquo;s easy to design a hard session. The skill is designing the right one.</h1>
+      <p class="lede">
+        A HYROX race is eight kilometers of running broken up by eight work stations. Most people train for it by
+        getting tired. I coach it the other way around. Every session names the adaptation it is for, the dose that
+        produces it, and the evidence that it worked. Here are three tools from that method.
+      </p>
+    </header>
+
+    <section class="panel" aria-labelledby="zones-heading">
+      <p class="eyebrow">1 &middot; Zones that travel</p>
+      <h2 id="zones-heading">The same effort on any machine</h2>
+      <p>
+        Heart rate and perceived effort don&rsquo;t care whether you&rsquo;re on a rower, a ski erg or a treadmill.
+        So every zone is written as a share of your heart rate reserve, with a matching effort rating. Heart rate
+        reserve is the gap between your resting and maximum heart rate. A given share of reserve tracks a similar share of VO2max, which a share
+        of maximum heart rate does not.
+      </p>
+      <form id="zone-form" class="grid">
+        <label>Resting heart rate (bpm) <input id="hr-rest" type="number" min="30" max="100" value="55" /></label>
+        <label>Maximum heart rate (bpm) <input id="hr-max" type="number" min="120" max="230" placeholder="Leave blank to estimate" value="" /></label>
+        <label>Age (for the estimate) <input id="age" type="number" min="14" max="90" value="35" /></label>
+        <label>Threshold heart rate, if tested (bpm) <input id="hr-threshold" type="number" min="100" max="220" placeholder="Optional" /></label>
+      </form>
+      <p class="note" id="zone-note"></p>
+      <div class="table-wrap"><table id="zone-table"></table></div>
+    </section>
+
+    <section class="panel" aria-labelledby="fxf-heading">
+      <p class="eyebrow">2 &middot; One session, done properly</p>
+      <h2 id="fxf-heading">The 38-minute 4&times;4</h2>
+      <p>
+        Four hard four-minute efforts, each followed by three easy minutes. It is one of the best-studied ways to
+        raise VO2max. The work is short enough to hold a high heart rate, and the easy minutes are long enough to do
+        it again. The common mistake is to start the first interval too hard and fade. The targets below come from
+        your own zones, so they mean the same thing on any machine.
+      </p>
+      <div id="fxf"></div>
+      <ul id="fxf-legend" class="legend"></ul>
+    </section>
+
+    <section class="panel" aria-labelledby="ready-heading">
+      <p class="eyebrow">3a &middot; Should you train hard today?</p>
+      <h2 id="ready-heading">The readiness gate</h2>
+      <p>
+        Before any hard session, compare this week with your own normal, never with someone else&rsquo;s. One bad
+        night of heart rate variability is noise, so the gate uses seven-day averages.
+      </p>
+      <form id="ready-form" class="checks">
+        <label><input type="checkbox" data-range /> 7-day resting heart rate is outside my normal range</label>
+        <label><input type="checkbox" data-range /> 7-day heart rate variability (rMSSD) is outside my normal range</label>
+        <label><input type="checkbox" data-range /> Sleep is below my normal</label>
+        <label><input type="checkbox" data-range /> Soreness, motivation or life stress is off</label>
+        <label class="inline">Resting heart rate above my baseline (bpm) <input id="rhr-delta" type="number" value="0" step="1" /></label>
+        <label><input type="checkbox" id="pain" /> Any pain</label>
+      </form>
+      <div id="ready-result" class="light" aria-live="polite"></div>
+    </section>
+
+    <section class="panel" aria-labelledby="real-heading">
+      <p class="eyebrow">3b &middot; Did you actually get better?</p>
+      <h2 id="real-heading">Is the change real?</h2>
+      <p>
+        Every test has noise. Run the same test twice a few days apart and the gap between the two is your typical
+        error. A change only counts when it is bigger than one and a half times that error. Enter your own times in
+        seconds.
+      </p>
+      <div class="table-wrap"><table id="board"></table></div>
+    </section>
+
+    <section class="panel limits">
+      <h2>What this leaves out</h2>
+      <ul>
+        <li>The zone boundaries follow textbook relationships. Your own lab or field tests should replace them.</li>
+        <li>Maximum heart rate is tested on a run, so the same share of reserve feels a bit harder on a rower or ski erg.</li>
+        <li>Wrist heart rate lags at hard transitions and gets noisy when you grip hard. Use a chest strap.</li>
+        <li>This is a teaching page, not medical advice. Get cleared by a doctor before maximal testing if you have any heart, lung or metabolic condition.</li>
+      </ul>
+    </section>
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
