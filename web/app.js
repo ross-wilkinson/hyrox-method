@@ -1,4 +1,4 @@
-import { VO2_GATE, VO2_SESSION, changeVerdict, estimateHrMax, karvonen, readiness, zoneBands } from './model.js';
+import { NORWEGIAN_4X4, VO2_GATE, VO2_SESSION, changeVerdict, estimateHrMax, hrMaxToReserve, karvonen, readiness, zoneBands } from './model.js';
 
 const $ = (id) => document.getElementById(id);
 const num = (id) => {
@@ -45,31 +45,54 @@ function renderZones(a) {
       .join('')}</tbody>`;
 }
 
+const pct = (f) => `${Math.round(f * 100)}%`;
+
 function renderSession(a) {
   const bands = Object.fromEntries(zoneBands(a.hrRest, a.hrMax, a.threshold).map((z) => [z.id, z]));
   const range = (id) => `${bpm(bands[id].loBpm)}–${bpm(bands[id].hiBpm)}`;
-  const total = VO2_SESSION.reduce((s, b) => s + b.minutes, 0);
+  const ofMax = ([lo, hi]) => (lo === hi ? `${bpm(lo * a.hrMax)}` : `${bpm(lo * a.hrMax)}–${bpm(hi * a.hrMax)}`);
+  const target = (b) => (b.zone ? range(b.zone) : b.hrMax ? ofMax(b.hrMax) : '');
+  const norwegian = document.querySelector('input[name="session"]:checked')?.value !== 'manual';
+  const session = norwegian ? NORWEGIAN_4X4 : VO2_SESSION;
+  const total = session.reduce((s, b) => s + b.minutes, 0);
   const W = 900, H = 150, L = 8, R = 8, top = 34, barH = 64;
   const scale = (W - L - R) / total;
   let t = 0;
-  const blocks = VO2_SESSION.map((b) => {
+  const edges = [0];
+  const blocks = session.map((b, i) => {
     const x = L + t * scale;
     const w = b.minutes * scale;
     t += b.minutes;
-    const target = b.zone ? range(b.zone) : '';
+    if (b.kind === 'prep' && session[i + 1]?.kind !== 'prep') edges.push(t);
+    if (b.kind === 'work' && !session.slice(i + 1).some((n) => n.kind === 'work')) edges.push(t);
+    const tgt = target(b);
     const h = b.kind === 'work' ? barH : b.kind === 'easy' ? barH * 0.4 : barH * 0.25;
-    const label = b.kind === 'work' ? `<text class="blk" x="${x + w / 2}" y="${top + barH - h - 8}" text-anchor="middle">${target}</text>` : '';
-    return `<g><rect class="${b.kind}" x="${x + 1}" y="${top + barH - h}" width="${w - 2}" height="${h}" rx="4"><title>${b.label}: ${b.minutes} min${target ? `, ${target} bpm` : ''}</title></rect>${label}</g>`;
+    const label = b.kind === 'work' ? `<text class="blk" x="${x + w / 2}" y="${top + barH - h - 8}" text-anchor="middle">${tgt}</text>` : '';
+    return `<g><rect class="${b.kind}" x="${x + 1}" y="${top + barH - h}" width="${w - 2}" height="${h}" rx="4"><title>${b.label}: ${b.minutes} min${tgt ? `, ${tgt} bpm` : ''}</title></rect>${label}</g>`;
   }).join('');
-  const ticks = [0, 14, 46, total]
+  edges.push(total);
+  const ticks = edges
     .map((m) => `<text class="tick" x="${L + m * scale}" y="${top + barH + 20}" text-anchor="${m === 0 ? 'start' : m === total ? 'end' : 'middle'}">${m} min</text>`)
     .join('');
-  $('fxf').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${total}-minute session: 10-minute warm-up, 4 minutes of strides, four 4-minute Zone 5 efforts each followed by 4 minutes in Zone 1, then a 10-minute cool-down">${blocks}${ticks}</svg>`;
-  $('fxf-legend').innerHTML = `
-    <li><span class="sw work"></span>Effort: 4 min in Zone 5, ${range('Z5')} bpm</li>
-    <li><span class="sw easy"></span>Recovery and cool-down: Zone 1, ${range('Z1')} bpm</li>
-    <li><span class="sw rest"></span>Warm-up and strides: no heart-rate target</li>`;
-  $('fxf-gate').textContent = `Stop the set if heart rate fails to reach ${bpm(karvonen(a.hrRest, a.hrMax, VO2_GATE.fraction))} bpm (88% of reserve) within ${VO2_GATE.withinSeconds} seconds on two efforts in a row.`;
+  const aria = norwegian
+    ? `${total}-minute session: 10-minute warm-up, four 4-minute efforts at 90 to 95% of maximum heart rate with 3 minutes of active recovery between them, then a 10-minute cool-down`
+    : `${total}-minute session: 10-minute warm-up, 4 minutes of strides, four 4-minute Zone 5 efforts each followed by 4 minutes in Zone 1, then a 10-minute cool-down`;
+  $('fxf').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${aria}">${blocks}${ticks}</svg>`;
+  if (norwegian) {
+    const lo = hrMaxToReserve(a.hrRest, a.hrMax, 0.9), hi = hrMaxToReserve(a.hrRest, a.hrMax, 0.95);
+    const where = lo >= 0.88 ? 'inside Zone 5' : 'just below Zone 5';
+    $('fxf-legend').innerHTML = `
+      <li><span class="sw work"></span>Effort: 4 min at 90–95% of max, ${ofMax([0.9, 0.95])} bpm</li>
+      <li><span class="sw easy"></span>Active recovery: 3 min at 70% of max, about ${ofMax([0.7, 0.7])} bpm. Cool-down in Zone 1</li>
+      <li><span class="sw prep"></span>Warm-up: no heart-rate target</li>`;
+    $('fxf-note').innerHTML = `<strong>Where it comes from.</strong> In a Norwegian study, 40 moderately trained men ran this session three times a week for eight weeks. Their VO2max rose 7.2%, more than with steady running of the same total work (Helgerud and colleagues, 2007). The study set targets as a share of maximum heart rate. For you, 90–95% of max is ${Math.round(lo * 100)}–${pct(hi)} of your reserve, so the low end sits ${where}.`;
+  } else {
+    $('fxf-legend').innerHTML = `
+      <li><span class="sw work"></span>Effort: 4 min in Zone 5, ${range('Z5')} bpm</li>
+      <li><span class="sw easy"></span>Recovery and cool-down: Zone 1, ${range('Z1')} bpm</li>
+      <li><span class="sw prep"></span>Warm-up and strides: no heart-rate target</li>`;
+    $('fxf-note').innerHTML = `<strong>The quality gate.</strong> Stop the set if heart rate fails to reach ${bpm(karvonen(a.hrRest, a.hrMax, VO2_GATE.fraction))} bpm (88% of reserve) within ${VO2_GATE.withinSeconds} seconds on two efforts in a row.`;
+  }
 }
 
 function renderReadiness() {
@@ -116,6 +139,7 @@ function renderAll() {
 
 buildBoard();
 $('zone-form').addEventListener('input', renderAll);
+$('session-pick').addEventListener('change', renderAll);
 $('ready-form').addEventListener('input', renderReadiness);
 $('board').addEventListener('input', renderBoard);
 renderAll();

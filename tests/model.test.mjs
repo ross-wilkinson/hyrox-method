@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { VO2_SESSION, changeVerdict, estimateHrMax, karvonen, readiness, zoneBands } from '../web/model.js';
+import { NORWEGIAN_4X4, VO2_SESSION, changeVerdict, hrMaxToReserve, estimateHrMax, karvonen, readiness, zoneBands } from '../web/model.js';
 
 test('Karvonen and the HRmax estimate', () => {
   assert.equal(karvonen(50, 190, 0.5), 120);
@@ -33,6 +33,24 @@ test('VO2max session follows the manual: 3–5 min efforts at 1:1, warm-up and c
   assert.ok(VO2_SESSION[0].minutes >= 8 && VO2_SESSION[0].minutes <= 15);
   assert.ok(VO2_SESSION.at(-1).minutes >= 5 && VO2_SESSION.at(-1).minutes <= 15);
   assert.equal(VO2_SESSION.reduce((s, b) => s + b.minutes, 0), 56);
+});
+
+test('Norwegian 4x4 matches Helgerud 2007: 4 x 4 min at 90-95% HRmax, 3 min at 70% between', () => {
+  const work = NORWEGIAN_4X4.filter((b) => b.kind === 'work');
+  assert.equal(work.length, 4);
+  for (const b of work) {
+    assert.equal(b.minutes, 4);
+    assert.deepEqual(b.hrMax, [0.9, 0.95]);
+  }
+  const rec = NORWEGIAN_4X4.filter((b) => b.hrMax?.[0] === 0.7);
+  assert.equal(rec.length, 3);
+  for (const b of rec) assert.equal(b.minutes, 3);
+  assert.equal(NORWEGIAN_4X4.reduce((s, b) => s + b.minutes, 0), 45);
+});
+
+test('%HRmax converts to %HRR', () => {
+  assert.ok(Math.abs(hrMaxToReserve(55, 185, 0.9) - (166.5 - 55) / 130) < 1e-12);
+  assert.equal(hrMaxToReserve(0, 200, 0.9), 0.9);
 });
 
 test('readiness gate', () => {
