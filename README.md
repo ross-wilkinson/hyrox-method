@@ -1,4 +1,4 @@
-# Training for HYROX: the method (draft)
+# Training for HYROX: the method
 
 A static teaching page built from my HYROX coaching manual (v1.4): heart-rate-reserve zones that
 work on any machine, two versions of the 4 × 4 VO2max session (the Norwegian original and the manual's 1:1 Z5 version), the readiness gate, and a "is the change real?"
