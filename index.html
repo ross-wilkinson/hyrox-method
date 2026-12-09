@@ -3,115 +3,207 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Training for HYROX: the method</title>
+  <meta name="color-scheme" content="light dark" />
+  <title>HYROX Conditioning Method — Ross Wilkinson, Ph.D.</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%235C800F'/%3E%3Crect x='6' y='15' width='3.5' height='11' rx='1.5' fill='%23FFFFFF'/%3E%3Crect x='11.5' y='8' width='3.5' height='18' rx='1.5' fill='%23FFFFFF'/%3E%3Crect x='17' y='8' width='3.5' height='18' rx='1.5' fill='%23FFFFFF'/%3E%3Crect x='22.5' y='12' width='3.5' height='14' rx='1.5' fill='%23FFFFFF'/%3E%3C/svg%3E" />
+  <script>
+    try {
+      var t = localStorage.getItem('rw-hyrox:theme');
+      if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+    } catch (e) {}
+  </script>
   <link rel="stylesheet" href="styles.css" />
   <link rel="stylesheet" href="hyrox.css" />
 </head>
 <body>
-  <main>
-    <header>
-      <p class="eyebrow">Applied training</p>
+  <nav class="topNav" aria-label="Primary navigation">
+    <div class="topNavInner">
+      <a class="brandMark" href="#">
+        <svg class="brandIcon" viewBox="0 0 32 32" aria-hidden="true">
+          <rect width="32" height="32" rx="8" fill="#5C800F" />
+          <rect x="6" y="15" width="3.5" height="11" rx="1.5" fill="#FFFFFF" />
+          <rect x="11.5" y="8" width="3.5" height="18" rx="1.5" fill="#FFFFFF" />
+          <rect x="17" y="8" width="3.5" height="18" rx="1.5" fill="#FFFFFF" />
+          <rect x="22.5" y="12" width="3.5" height="14" rx="1.5" fill="#FFFFFF" />
+        </svg>
+        <span>HYROX Conditioning Method</span>
+      </a>
+      <div class="navLinks">
+        <a href="#zones">Zones</a>
+        <a href="#norwegian-4x4">4&times;4 Session</a>
+        <a href="#standards">Stations</a>
+        <a href="#readiness">Readiness</a>
+        <a href="#other-projects">Other projects</a>
+        <button id="themeToggle" class="themeBtn" type="button" aria-label="Switch theme"></button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="pageWrap">
+    <header class="heroHeader">
+      <p class="eyebrow">Applied training &middot; Coaching studio</p>
       <h1>It&rsquo;s easy to design a hard session. The skill is designing the right one.</h1>
       <p class="lede">
         A HYROX race is eight kilometers of running broken up by eight work stations. Most people train for it by
         getting tired. I coach it the other way around. Every session names the adaptation it is for, the dose that
-        produces it, and the evidence that it worked. Here are four tools from that method.
+        produces it, and the evidence that it worked.
       </p>
     </header>
 
-    <section class="panel" aria-labelledby="zones-heading">
-      <p class="eyebrow">1 &middot; Zones that travel</p>
-      <h2 id="zones-heading">The same effort on any machine</h2>
-      <p>
+    <section class="heroKpis" id="hero-kpis" aria-label="Live conditioning summary">
+      <div class="kpiCard">
+        <span class="kpiLabel">Target HRmax</span>
+        <span class="kpiValue" id="kpi-hrmax">184 bpm</span>
+        <span class="kpiSub" id="kpi-hrmax-sub">Provisional &middot; 208 &minus; 0.7 &times; age</span>
+      </div>
+      <div class="kpiCard">
+        <span class="kpiLabel">4&times;4 Effort Target</span>
+        <span class="kpiValue" id="kpi-fxf">165&ndash;174 bpm</span>
+        <span class="kpiSub">90&ndash;95% HRmax &middot; 38 min total</span>
+      </div>
+      <div class="kpiCard">
+        <span class="kpiLabel">Readiness Gate</span>
+        <span class="kpiValue" id="kpi-ready">Green</span>
+        <span class="kpiSub" id="kpi-ready-sub">Train as written</span>
+      </div>
+      <div class="kpiCard">
+        <span class="kpiLabel">Station Profile</span>
+        <span class="kpiValue" id="kpi-stations">Men Open</span>
+        <span class="kpiSub" id="kpi-stations-sub">8 stations &middot; RoxHype tiers</span>
+      </div>
+    </section>
+
+    <section id="zones" class="panel" aria-labelledby="zones-heading">
+      <div class="panelHead">
+        <div>
+          <p class="eyebrow">1 &middot; Zones that travel</p>
+          <h2 id="zones-heading">The same effort on any machine</h2>
+        </div>
+      </div>
+      <p class="panelLead">
         Heart rate and perceived effort don&rsquo;t care whether you&rsquo;re on a rower, a ski erg or a treadmill.
         So every zone is written as a share of your heart rate reserve, with a matching effort rating. Heart rate
         reserve is the gap between your resting and maximum heart rate. A given share of reserve tracks a similar share of VO2max, which a share
         of maximum heart rate does not.
       </p>
-      <form id="zone-form" class="grid">
-        <label>Resting heart rate (bpm) <input id="hr-rest" type="number" min="30" max="100" value="55" /></label>
-        <label>Maximum heart rate (bpm) <input id="hr-max" type="number" min="120" max="230" placeholder="Leave blank to estimate" value="" /></label>
-        <label>Age (for the estimate) <input id="age" type="number" min="14" max="90" value="35" /></label>
-        <label>Threshold heart rate, if tested (bpm) <input id="hr-threshold" type="number" min="100" max="220" placeholder="Optional" /></label>
+      <form id="zone-form" class="inputGrid">
+        <label class="field">
+          <span class="fieldLabel">Resting heart rate (bpm)</span>
+          <input id="hr-rest" type="number" min="30" max="100" value="55" />
+        </label>
+        <label class="field">
+          <span class="fieldLabel">Maximum heart rate (bpm)</span>
+          <input id="hr-max" type="number" min="120" max="230" placeholder="Leave blank to estimate" value="" />
+        </label>
+        <label class="field">
+          <span class="fieldLabel">Age (for the estimate)</span>
+          <input id="age" type="number" min="14" max="90" value="35" />
+        </label>
+        <label class="field">
+          <span class="fieldLabel">Threshold heart rate, if tested (bpm)</span>
+          <input id="hr-threshold" type="number" min="100" max="220" placeholder="Optional" />
+        </label>
       </form>
       <p class="note" id="zone-note"></p>
       <div class="table-wrap"><table id="zone-table"></table></div>
       <div class="rpe-guide">
         <p class="note">
           <strong>Why the two Borg scales do not line up linearly.</strong> A rating number means nothing without its
-          verbal anchor and both ends of the scale. <strong>Borg 6–20 RPE</strong> is a <em>linear</em> scale
+          verbal anchor and both ends of the scale. <strong>Borg 6&ndash;20 RPE</strong> is a <em>linear</em> scale
           (<strong>6 = No exertion at all</strong> &rarr; <strong>20 = Maximal exertion</strong>) built to rise in step
           with heart rate and oxygen uptake. <strong>Borg CR10</strong> is a <em>category-ratio</em> scale
           (<strong>0 = Nothing at all</strong> &rarr; <strong>10 = Extremely strong, almost max</strong>, with
           <strong>&bull; = Absolute max</strong> above 10): a 6 feels twice as hard as a 3, and 5 already means
-          &ldquo;Strong (heavy),&rdquo; so easy aerobic work sits at CR10 2–3, not 4–5 (Borg, 1998).
+          &ldquo;Strong (heavy),&rdquo; so easy aerobic work sits at CR10 2&ndash;3, not 4&ndash;5 (Borg, 1998).
         </p>
         <details class="rpe-details">
-          <summary>Full Borg 6–20 and CR10 scale anchors (Borg, 1998)</summary>
+          <summary>Full Borg 6&ndash;20 and CR10 scale anchors (Borg, 1998)</summary>
           <div id="rpe-anchors" class="rpe-anchor-grid"></div>
         </details>
       </div>
     </section>
 
-    <section class="panel" aria-labelledby="fxf-heading">
-      <p class="eyebrow">2 &middot; One session, done properly</p>
-      <h2 id="fxf-heading">The Norwegian 4&times;4 (38 min)</h2>
-      <p>
-        A VO2max session works in hard efforts of three to five minutes. Four efforts of four minutes is the original
-        Norwegian protocol: a 10-minute warm-up at 70% of maximum heart rate, four 4-minute intervals at 90–95% with
-        3-minute active recoveries at 70% between them, and a 3-minute cool-down at 70%. The common mistake is to cut
-        the recovery short, which turns the session into threshold work.
-      </p>
-      <div id="fxf"></div>
-      <ul id="fxf-legend" class="legend"></ul>
-      <p class="note" id="fxf-note"></p>
-    </section>
+    <div class="bentoGrid">
+      <section id="norwegian-4x4" class="panel bentoWide" aria-labelledby="fxf-heading">
+        <div class="panelHead">
+          <div>
+            <p class="eyebrow">2 &middot; One session, done properly</p>
+            <h2 id="fxf-heading">The Norwegian 4&times;4 (38 min)</h2>
+          </div>
+          <span class="badgeMeta">Helgerud et al. (2007)</span>
+        </div>
+        <p class="panelLead">
+          A VO2max session works in hard efforts of three to five minutes. Four efforts of four minutes is the original
+          Norwegian protocol: a 10-minute warm-up at 70% of maximum heart rate, four 4-minute intervals at 90&ndash;95% with
+          3-minute active recoveries at 70% between them, and a 3-minute cool-down at 70%. The common mistake is to cut
+          the recovery short, which turns the session into threshold work.
+        </p>
+        <div id="fxf" class="fxfStage"></div>
+        <ul id="fxf-legend" class="legend"></ul>
+        <p class="note" id="fxf-note"></p>
+      </section>
 
-    <section class="panel" aria-labelledby="standards-heading">
-      <p class="eyebrow">3 &middot; Station standards spectrum</p>
-      <h2 id="standards-heading">Where do your stations sit?</h2>
-      <p>
-        Drag any station slider—or type your split as <code>m:ss</code>—to see where you sit across the four tiers and
-        how many seconds separate you from the next cutoff. <strong>Gold</strong> is 0–10%, <strong>Silver</strong> is
-        10–20%, <strong>Bronze</strong> is 20–30%, and <strong>Priority (Red)</strong> is 30–100%.
+      <section id="readiness" class="panel bentoSide" aria-labelledby="ready-heading">
+        <div class="panelHead">
+          <div>
+            <p class="eyebrow">4a &middot; Should you train hard today?</p>
+            <h2 id="ready-heading">The readiness gate</h2>
+          </div>
+        </div>
+        <p class="panelLead">
+          Before any hard session, compare this week with your own normal, never with someone else&rsquo;s. One bad
+          night of heart rate variability is noise, so the gate uses seven-day averages.
+        </p>
+        <form id="ready-form" class="checks">
+          <label class="checkRow"><input type="checkbox" data-range /><span>7-day resting heart rate is outside my normal range</span></label>
+          <label class="checkRow"><input type="checkbox" data-range /><span>7-day heart rate variability (rMSSD) is outside my normal range</span></label>
+          <label class="checkRow"><input type="checkbox" data-range /><span>Sleep is below my normal</span></label>
+          <label class="checkRow"><input type="checkbox" data-range /><span>Soreness, motivation or life stress is off</span></label>
+          <label class="checkRow inlineField">
+            <span>Resting heart rate above baseline (bpm)</span>
+            <input id="rhr-delta" type="number" value="0" step="1" />
+          </label>
+          <label class="checkRow"><input type="checkbox" id="pain" /><span>Any pain</span></label>
+        </form>
+        <div id="ready-result" class="light" aria-live="polite"></div>
+      </section>
+    </div>
+
+    <section id="standards" class="panel" aria-labelledby="standards-heading">
+      <div class="panelHead panelHeadWrap">
+        <div>
+          <p class="eyebrow">3 &middot; Station standards spectrum</p>
+          <h2 id="standards-heading">Where do your stations sit?</h2>
+        </div>
+        <fieldset id="division-pick" class="seg">
+          <legend class="sr-only">Division</legend>
+          <label><input type="radio" name="division" value="open-men" checked /> Men Open</label>
+          <label><input type="radio" name="division" value="open-women" /> Women Open</label>
+        </fieldset>
+      </div>
+      <p class="panelLead">
+        Drag any station slider&mdash;or type your split as <code>m:ss</code>&mdash;to see where you sit across the four tiers and
+        how many seconds separate you from the next cutoff. <strong>Priority (Red)</strong> is 30&ndash;100% (70% of bar width),
+        <strong>Bronze</strong> is 20&ndash;30% (10%), <strong>Silver</strong> is 10&ndash;20% (10%), and
+        <strong>Gold</strong> is 0&ndash;10% (10%).
       </p>
-      <fieldset id="division-pick" class="seg">
-        <legend class="sr-only">Division</legend>
-        <label><input type="radio" name="division" value="open-men" checked /> Men Open</label>
-        <label><input type="radio" name="division" value="open-women" /> Women Open</label>
-      </fieldset>
       <div id="standards-board" class="standards-list"></div>
       <p class="note">
-        <strong>Source.</strong> Gold (0–10%) and field-median anchors come from RoxHype&rsquo;s global HYROX Open race
+        <strong>Source.</strong> Gold (0&ndash;10%) and field-median anchors come from RoxHype&rsquo;s global HYROX Open race
         dataset (177,264+ Men Open and 100,281+ Women Open finishes). Silver (20%) and Bronze (30%) cutoffs are
         interpolated between Top 10% and median using standard normal quantile ratios. Weights and target heights follow
         the HYROX 2025/26 Singles Rulebook (R1, section 9).
       </p>
     </section>
 
-    <section class="panel" aria-labelledby="ready-heading">
-      <p class="eyebrow">4a &middot; Should you train hard today?</p>
-      <h2 id="ready-heading">The readiness gate</h2>
-      <p>
-        Before any hard session, compare this week with your own normal, never with someone else&rsquo;s. One bad
-        night of heart rate variability is noise, so the gate uses seven-day averages.
-      </p>
-      <form id="ready-form" class="checks">
-        <label><input type="checkbox" data-range /> 7-day resting heart rate is outside my normal range</label>
-        <label><input type="checkbox" data-range /> 7-day heart rate variability (rMSSD) is outside my normal range</label>
-        <label><input type="checkbox" data-range /> Sleep is below my normal</label>
-        <label><input type="checkbox" data-range /> Soreness, motivation or life stress is off</label>
-        <label class="inline">Resting heart rate above my baseline (bpm) <input id="rhr-delta" type="number" value="0" step="1" /></label>
-        <label><input type="checkbox" id="pain" /> Any pain</label>
-      </form>
-      <div id="ready-result" class="light" aria-live="polite"></div>
-    </section>
-
-    <section class="panel" aria-labelledby="real-heading">
-      <p class="eyebrow">4b &middot; Did you actually get better?</p>
-      <h2 id="real-heading">Is the change real?</h2>
-      <p>
+    <section id="change-check" class="panel" aria-labelledby="real-heading">
+      <div class="panelHead">
+        <div>
+          <p class="eyebrow">4b &middot; Did you actually get better?</p>
+          <h2 id="real-heading">Is the change real?</h2>
+        </div>
+      </div>
+      <p class="panelLead">
         Every test has noise. Run the same test twice a few days apart and the gap between the two is your typical
         error. A change only counts when it is bigger than one and a half times that error. Enter your own times in
         seconds.
@@ -119,8 +211,13 @@
       <div class="table-wrap"><table id="board"></table></div>
     </section>
 
-    <section class="panel limits">
-      <h2>What this leaves out</h2>
+    <section id="methodology" class="panel limits" aria-labelledby="limits-heading">
+      <div class="panelHead">
+        <div>
+          <p class="eyebrow">Clinical boundaries &amp; references</p>
+          <h2 id="limits-heading">What this leaves out</h2>
+        </div>
+      </div>
       <ul>
         <li>The zone boundaries follow textbook relationships. Your own lab or field tests should replace them.</li>
         <li>Maximum heart rate is tested on a run, so the same share of reserve feels a bit harder on a rower or ski erg.</li>
@@ -129,20 +226,25 @@
         <li>This is a teaching page, not medical advice. Get cleared by a doctor before maximal testing if you have any heart, lung or metabolic condition.</li>
       </ul>
     </section>
-
-    <section class="panel" aria-labelledby="other-projects-heading">
-      <p class="eyebrow">About &middot; Ross Wilkinson, Ph.D.</p>
-      <h2 id="other-projects-heading">Other projects</h2>
-      <p>Built by Ross Wilkinson. Explore more interactive tools from the <a href="https://ross-wilkinson.github.io/" target="_blank" rel="noreferrer">portfolio</a>:</p>
-      <ul class="other-projects">
-        <li><a href="https://openwearablevalidation.org" target="_blank" rel="noreferrer">Open Wearable Validation<span>Study sizing for wearable accuracy</span></a></li>
-        <li><a href="https://ross-wilkinson.github.io/cadence-lock-investigator/" target="_blank" rel="noreferrer">Cadence-Lock Explorer<span>40 runs comparing wrist HR and cadence</span></a></li>
-        <li><a href="https://ross-wilkinson.github.io/cycling-sim/#/tour" target="_blank" rel="noreferrer">Tour de France Simulator<span>126 stages across 2022–2027 start lists</span></a></li>
-        <li><a href="https://ross-wilkinson.github.io/field-physiology-labs/" target="_blank" rel="noreferrer">Field Physiology Labs<span>Six study-abroad wearable labs</span></a></li>
-        <li><a href="https://ross-wilkinson.github.io/commodity-risk-report/" target="_blank" rel="noreferrer">Commodity Risk Report<span>Empirical tail-risk checks on nine futures</span></a></li>
-      </ul>
-    </section>
   </main>
+
+  <footer id="other-projects" class="siteFooter" aria-labelledby="other-projects-heading">
+    <div class="siteFooterInner">
+      <div class="siteFooterHead">
+        <p id="other-projects-heading" class="siteFooterTitle">HYROX Conditioning Method &mdash; Ross Wilkinson, Ph.D.</p>
+        <p class="siteFooterMeta">More interactive tools from the <a href="https://ross-wilkinson.github.io/" target="_blank" rel="noreferrer">portfolio</a>.</p>
+      </div>
+      <ul class="siteFooterLinks">
+        <li><a href="https://ross-wilkinson.github.io/" target="_blank" rel="noreferrer">Portfolio</a></li>
+        <li><a href="https://openwearablevalidation.org" target="_blank" rel="noreferrer">Open Wearable Validation</a></li>
+        <li><a href="https://ross-wilkinson.github.io/cadence-lock-investigator/" target="_blank" rel="noreferrer">Cadence-Lock Explorer</a></li>
+        <li><a href="https://ross-wilkinson.github.io/cycling-sim/#/tour" target="_blank" rel="noreferrer">Tour de France Simulator</a></li>
+        <li><a href="https://ross-wilkinson.github.io/field-physiology-labs/" target="_blank" rel="noreferrer">Field Physiology Labs</a></li>
+        <li><a href="https://ross-wilkinson.github.io/commodity-risk-report/" target="_blank" rel="noreferrer">Commodity Risk Report</a></li>
+      </ul>
+    </div>
+  </footer>
+
   <script type="module" src="app.js"></script>
 </body>
 </html>

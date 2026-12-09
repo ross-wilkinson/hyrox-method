@@ -66,6 +66,50 @@ const userSeconds = {
   },
 };
 
+// Destination-aware ThemeToggle: icon and label always show where the next click takes you.
+function initThemeToggle() {
+  const btn = $('themeToggle');
+  if (!btn) return;
+  const mql = window.matchMedia('(prefers-color-scheme: dark)');
+  const ICONS = {
+    sun: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>',
+    moon: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>',
+    monitor: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg>',
+  };
+  const getChoice = () => {
+    try {
+      const v = localStorage.getItem('rw-hyrox:theme');
+      return v === 'light' || v === 'dark' ? v : 'system';
+    } catch {
+      return 'system';
+    }
+  };
+  const nextOf = (choice) => {
+    const sysDark = mql.matches;
+    if (choice === 'system') return sysDark ? 'light' : 'dark';
+    if (choice === 'dark') return sysDark ? 'system' : 'light';
+    return sysDark ? 'dark' : 'system';
+  };
+  const sync = () => {
+    const next = nextOf(getChoice());
+    const label = next === 'light' ? 'Switch to light theme' : next === 'dark' ? 'Switch to dark theme' : 'Switch to system theme';
+    btn.innerHTML = next === 'light' ? ICONS.sun : next === 'dark' ? ICONS.moon : ICONS.monitor;
+    btn.title = label;
+    btn.setAttribute('aria-label', label);
+  };
+  btn.addEventListener('click', () => {
+    const next = nextOf(getChoice());
+    if (next === 'system') document.documentElement.removeAttribute('data-theme');
+    else document.documentElement.setAttribute('data-theme', next);
+    try {
+      localStorage.setItem('rw-hyrox:theme', next);
+    } catch {}
+    sync();
+  });
+  mql.addEventListener('change', sync);
+  sync();
+}
+
 function anchors() {
   const hrRest = num('hr-rest') ?? 55;
   const measuredMax = num('hr-max');
@@ -73,6 +117,28 @@ function anchors() {
   const threshold = num('hr-threshold');
   const validThreshold = threshold && threshold > hrRest && threshold < hrMax ? threshold : null;
   return { hrRest, hrMax, estimated: measuredMax === null, threshold: validThreshold };
+}
+
+function updateHeroHrKpis(a) {
+  const reserve = Math.max(0, Math.round(a.hrMax - a.hrRest));
+  $('kpi-hrmax').textContent = `${bpm(a.hrMax)} bpm`;
+  $('kpi-hrmax-sub').textContent = a.estimated
+    ? `Provisional · HRR ${reserve} bpm`
+    : `As tested · HRR ${reserve} bpm`;
+  $('kpi-fxf').textContent = `${bpm(0.9 * a.hrMax)}–${bpm(0.95 * a.hrMax)} bpm`;
+}
+
+function updateHeroStationKpi() {
+  const div = currentDivision();
+  const rows = STATION_STANDARDS[div];
+  const counts = { gold: 0, silver: 0, bronze: 0, red: 0 };
+  for (const std of rows) {
+    const sec = userSeconds[div][std.id];
+    const v = stationStandardVerdict(sec, std);
+    if (v.status in counts) counts[v.status] += 1;
+  }
+  $('kpi-stations').textContent = div === 'open-men' ? 'Men Open' : 'Women Open';
+  $('kpi-stations-sub').textContent = `${counts.gold} Gold · ${counts.silver} Silver · ${counts.bronze} Bronze · ${counts.red} Priority`;
 }
 
 function renderZones(a) {
@@ -94,7 +160,7 @@ function renderZones(a) {
     <tbody>${bands
       .map(
         (z) => `<tr>
-          <th scope="row">${z.id} <span class="muted">${z.name}</span></th>
+          <th scope="row"><span class="zoneTag"><span class="zoneDot ${z.id.toLowerCase()}" aria-hidden="true"></span><span>${z.id} <span class="muted">${z.name}</span></span></span></th>
           <td class="num">${bpm(z.loBpm)}–${bpm(z.hiBpm)} bpm</td>
           <td><strong class="num">${z.borg}</strong><br /><span class="muted">${z.borgAnchor}</span></td>
           <td><strong class="num">${z.cr10}</strong><br /><span class="muted">${z.cr10Anchor}</span></td>
@@ -121,7 +187,7 @@ function renderSession(a) {
   const target = (b) => (b.hrMax ? ofMax(b.hrMax) : '');
   const session = NORWEGIAN_4X4;
   const total = session.reduce((s, b) => s + b.minutes, 0);
-  const W = 900, H = 150, L = 8, R = 8, top = 34, barH = 64;
+  const W = 760, H = 152, L = 8, R = 8, top = 34, barH = 72;
   const scale = (W - L - R) / total;
   let t = 0;
   const edges = [0];
@@ -132,13 +198,16 @@ function renderSession(a) {
     if (b.kind === 'prep' && session[i + 1]?.kind !== 'prep') edges.push(t);
     if (b.kind === 'work' && !session.slice(i + 1).some((n) => n.kind === 'work')) edges.push(t);
     const tgt = target(b);
-    const h = b.kind === 'work' ? barH : b.kind === 'easy' ? barH * 0.4 : barH * 0.25;
-    const label = b.kind === 'work' ? `<text class="blk" x="${x + w / 2}" y="${top + barH - h - 8}" text-anchor="middle">${tgt}</text>` : '';
-    return `<g><rect class="${b.kind}" x="${x + 1}" y="${top + barH - h}" width="${w - 2}" height="${h}" rx="4"><title>${b.label}: ${b.minutes} min${tgt ? `, ${tgt} bpm` : ''}</title></rect>${label}</g>`;
+    const h = b.kind === 'work' ? barH : b.kind === 'easy' ? barH * 0.42 : barH * 0.28;
+    const y = top + barH - h;
+    const label = b.kind === 'work'
+      ? `<text class="blk" x="${x + w / 2}" y="${y - 8}" text-anchor="middle">${tgt}</text><text class="blkSub" x="${x + w / 2}" y="${y + h / 2 + 4}" text-anchor="middle">4m</text>`
+      : '';
+    return `<g><rect class="${b.kind}" x="${x + 1.5}" y="${y}" width="${w - 3}" height="${h}" rx="6"><title>${b.label}: ${b.minutes} min${tgt ? `, ${tgt} bpm` : ''}</title></rect>${label}</g>`;
   }).join('');
   edges.push(total);
   const ticks = edges
-    .map((m) => `<text class="tick" x="${L + m * scale}" y="${top + barH + 20}" text-anchor="${m === 0 ? 'start' : m === total ? 'end' : 'middle'}">${m} min</text>`)
+    .map((m) => `<text class="tick" x="${L + m * scale}" y="${top + barH + 22}" text-anchor="${m === 0 ? 'start' : m === total ? 'end' : 'middle'}">${m} min</text>`)
     .join('');
   const aria = `${total}-minute session: 10-minute warm-up at 70% of maximum heart rate, four 4-minute efforts at 90 to 95% of maximum heart rate with 3 minutes of active recovery at 70% between them, then a 3-minute cool-down at 70%`;
   $('fxf').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${aria}">${blocks}${ticks}</svg>`;
@@ -177,11 +246,13 @@ function updateStationCard(std, sec, source) {
   if (v.status === 'none') {
     badgeEl.innerHTML = '<span class="muted">Use m:ss</span>';
     gapEl.textContent = '';
+    updateHeroStationKpi();
     return;
   }
   const l = TIER_BADGE[v.status];
   badgeEl.innerHTML = `<span class="pill ${l.cls}"><span aria-hidden="true">${l.icon}</span> ${v.label}</span>`;
   gapEl.textContent = v.gapToNext > 0 ? `−${Math.round(v.gapToNext)} s to ${v.nextTier}` : 'Top 10% achieved';
+  updateHeroStationKpi();
 }
 
 function buildStandardsBoard() {
@@ -197,9 +268,11 @@ function buildStandardsBoard() {
             <div class="std-title">${s.name}<span class="std-spec">${s.spec}</span></div>
             <div class="std-readout">
               <input class="std-time-input" aria-label="${s.name} split (m:ss)" data-time="${s.id}" type="text" inputmode="numeric" value="${formatTime(sec)}" />
-              <span id="badge-${s.id}"></span>
-              <span id="gap-${s.id}" class="std-gap"></span>
             </div>
+          </div>
+          <div class="std-meta-row">
+            <span id="badge-${s.id}"></span>
+            <span id="gap-${s.id}" class="std-gap"></span>
           </div>
           <div class="spectrum-wrap">
             <div class="spectrum-bar" aria-hidden="true">
@@ -252,6 +325,11 @@ function renderReadiness() {
   const s = READY[r.status];
   $('ready-result').className = `light ${r.status}`;
   $('ready-result').innerHTML = `<span class="icon" aria-hidden="true">${s.icon}</span><strong>${s.label}.</strong> ${r.action}`;
+
+  const kpiReady = $('kpi-ready');
+  kpiReady.textContent = s.label;
+  kpiReady.className = `kpiValue is-${r.status}`;
+  $('kpi-ready-sub').textContent = r.action;
 }
 
 function buildBoard() {
@@ -283,10 +361,12 @@ function renderBoard() {
 
 function renderAll() {
   const a = anchors();
+  updateHeroHrKpis(a);
   renderZones(a);
   renderSession(a);
 }
 
+initThemeToggle();
 renderRpeAnchors();
 buildStandardsBoard();
 buildBoard();
