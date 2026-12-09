@@ -449,7 +449,7 @@ rect.prep { fill: var(--prep); }
   height: 12px;
   border-radius: 999px;
   overflow: hidden;
-  border: 1px solid var(--border);
+  box-shadow: inset 0 0 0 1px var(--border);
 }
 
 .spectrum-bar > div + div {
@@ -526,22 +526,52 @@ rect.prep { fill: var(--prep); }
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.32);
 }
 
-.spectrum-cutoffs {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px 10px;
-  margin-top: 9px;
-  font-size: 11.5px;
-  font-weight: 500;
+.spectrum-axis {
+  position: relative;
+  width: 100%;
+  height: 44px;
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 600;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
 
-.spectrum-cutoffs > span {
+.cutoff-tick {
+  position: absolute;
+  top: 0;
+  width: 1px;
+  transform: translateX(-0.5px);
+  background: var(--border-strong);
+  pointer-events: none;
+}
+
+.cutoff-bronze { height: 7px; }
+.cutoff-silver { height: 25px; }
+.cutoff-gold { height: 7px; }
+
+.cutoff-lbl {
+  position: absolute;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   white-space: nowrap;
+  line-height: 1.2;
+}
+
+.cutoff-bronze-lbl {
+  top: 8px;
+  right: 30%;
+}
+
+.cutoff-silver-lbl {
+  top: 26px;
+  right: 20%;
+}
+
+.cutoff-gold-lbl {
+  top: 8px;
+  right: 0;
 }
 
 .cutoffDot,
@@ -887,14 +917,23 @@ rect.prep { fill: var(--prep); }
 }
 
 @media (max-width: 640px) {
-  .spectrum-cutoffs {
-    gap: 4px 8px;
-    font-size: 11px;
-  }
   .footerProductGrid {
     grid-template-columns: 1fr;
   }
   .siteFooterInner {
     padding: 28px 16px 36px;
+  }
+}
+
+@media (max-width: 520px) {
+  .spectrum-axis {
+    height: 60px;
+  }
+  .cutoff-gold {
+    height: 43px;
+  }
+  .cutoff-gold-lbl {
+    top: 44px;
+    right: 0;
   }
 }
