@@ -31,11 +31,11 @@ const LIGHT = {
   none: { icon: '', label: '—', cls: '' },
 };
 const TIER_BADGE = {
-  gold: { icon: '★', cls: 'gold' },
-  silver: { icon: '●', cls: 'silver' },
-  bronze: { icon: '◆', cls: 'bronze' },
-  red: { icon: '■', cls: 'red' },
-  none: { icon: '', cls: '' },
+  gold: { icon: '★', label: 'Gold', cls: 'gold' },
+  silver: { icon: '●', label: 'Silver', cls: 'silver' },
+  bronze: { icon: '◆', label: 'Bronze', cls: 'bronze' },
+  red: { icon: '■', label: 'Priority', cls: 'red' },
+  none: { icon: '', label: '', cls: '' },
 };
 const READY = {
   green: { icon: '●', label: 'Green' },
@@ -258,8 +258,8 @@ function updateStationCard(std, sec, source) {
     return;
   }
   const l = TIER_BADGE[v.status];
-  badgeEl.innerHTML = `<span class="pill ${l.cls}"><span aria-hidden="true">${l.icon}</span> ${v.label}</span>`;
-  gapEl.textContent = v.gapToNext > 0 ? `−${Math.round(v.gapToNext)} s to ${v.nextTier}` : 'Top 10% achieved';
+  badgeEl.innerHTML = `<span class="pill ${l.cls}"><span aria-hidden="true">${l.icon}</span> ${l.label}</span>`;
+  gapEl.textContent = v.gapToNext > 0 ? `−${Math.round(v.gapToNext)} s to ${v.nextTier}` : 'Gold cut-off met';
   updateHeroStationKpi();
 }
 
@@ -291,10 +291,10 @@ function buildStandardsBoard() {
             </div>
             <input class="spectrum-slider" type="range" min="0" max="1000" step="1" value="${pos}"
               data-slider="${s.id}" aria-label="${s.name} tier spectrum slider" />
-            <div class="spectrum-cutoffs" aria-label="Split cutoffs for ${s.name}">
-              <span><span class="cutoffDot seg-bronze" aria-hidden="true"></span>30% &le; ${formatTime(s.bronzeMax)}</span>
-              <span><span class="cutoffDot seg-silver" aria-hidden="true"></span>20% &le; ${formatTime(s.silverMax)}</span>
-              <span><span class="cutoffDot seg-gold" aria-hidden="true"></span>10% &le; ${formatTime(s.goldMax)}</span>
+            <div class="spectrum-cutoffs" aria-label="Split cut-offs for ${s.name}">
+              <span><span class="cutoffDot tier-bronze" aria-hidden="true"></span>&le; ${formatTime(s.bronzeMax)}</span>
+              <span><span class="cutoffDot tier-silver" aria-hidden="true"></span>&le; ${formatTime(s.silverMax)}</span>
+              <span><span class="cutoffDot tier-gold" aria-hidden="true"></span>&le; ${formatTime(s.goldMax)}</span>
             </div>
           </div>
         </div>`;
