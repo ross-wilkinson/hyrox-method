@@ -60,7 +60,7 @@ test('UI invariants: aligned 70/80/90% spectrum cut-off axis, %HRR zone column, 
   assert.match(html, /MDC<sub>95<\/sub>/);
   assert.match(html, /Alex\s+Hutchinson/);
   assert.match(html, /Endure/);
-  assert.match(html, /How to measure your own Typical Error \(TE\)/);
+  assert.match(html, /Measure your own Typical Error \(TE\)/);
   const cardMatches = html.match(/class="footerProductCard"/g) || [];
   assert.equal(cardMatches.length, 6);
   const iconMatches = html.match(/class="footerProductIcon"/g) || [];
@@ -100,8 +100,9 @@ test('UI invariants: %HRmax / %HRR reconciliation and Norwegian 4x4 physiology d
   assert.match(appJs, /reconcileHrTarget/);
   assert.match(html, /id="kpi-fxf-sub"/);
   assert.match(html, /class="rpe-details fxf-details"/);
-  assert.match(html, /Why is the Norwegian 4&times;4 so effective/);
+  assert.match(html, /Why the Norwegian 4&times;4 works/);
   assert.match(html, /30 s on \/ 30 s off/);
   assert.match(html, /rowing ergometer/);
   assert.match(html, /stroke volume/);
+  assert.doesNotMatch(html + appJs, /\bleverage\b|\bseamless\b|\bdelve\b|\bcrucial\b|\bunlock\b|\bempower\b|\bharness\b/i);
 });
