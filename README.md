@@ -12,6 +12,11 @@ No athlete data, no gym details and no manual text beyond the rules themselves.
 
 ## Sources
 
+- Perceived exertion scales: Borg G. Borg's Perceived Exertion and Pain Scales. Human Kinetics,
+  1998. Both the linear Borg 6–20 RPE (6 = "No exertion at all" to 20 = "Maximal exertion") and the
+  category-ratio Borg CR10 (0 = "Nothing at all" to 10 = "Extremely strong, almost max" with an
+  open "• = Absolute maximum" top anchor) are paired with their verbal anchors and mapped
+  non-linearly across zones.
 - Norwegian 4×4: Helgerud J et al. Aerobic high-intensity intervals improve VO2max more than moderate
   training. Med Sci Sports Exerc 2007;39(4):665–671, doi 10.1249/mss.0b013e3180304570 (10-min
   warm-up at 70% HRmax, 4 × 4 min at 90–95% HRmax separated by 3-min active resting periods at 70%

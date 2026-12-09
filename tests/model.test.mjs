@@ -1,8 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  BORG_SCALES,
   NORWEGIAN_4X4,
   STATION_STANDARDS,
+  ZONES,
   changeVerdict,
   estimateHrMax,
   formatTime,
@@ -27,6 +29,19 @@ test('zones tile the reserve without gaps', () => {
     for (let i = 1; i < z.length; i++) assert.equal(z[i].loBpm, z[i - 1].hiBpm);
     assert.equal(z.at(-1).hiBpm, 185);
   }
+});
+
+test('Borg 6–20 and CR10 scales include endpoint anchors and verbal anchors on every zone', () => {
+  assert.match(BORG_SCALES.rpe620.lowAnchor, /6 = No exertion at all/);
+  assert.match(BORG_SCALES.rpe620.highAnchor, /20 = Maximal exertion/);
+  assert.match(BORG_SCALES.cr10.lowAnchor, /0 = Nothing at all/);
+  assert.match(BORG_SCALES.cr10.highAnchor, /10 = Extremely strong/);
+  for (const z of ZONES) {
+    assert.ok(z.borg && z.borgAnchor && z.borgAnchor.length > 3);
+    assert.ok(z.cr10 && z.cr10Anchor && z.cr10Anchor.length > 3);
+  }
+  // Ratio CR10 keeps aerobic base (Z2) at 2–3 (Weak–Moderate), not a linear 4–5.
+  assert.equal(ZONES[1].cr10, '2–3');
 });
 
 test('a measured threshold becomes the Z3/Z4 boundary', () => {

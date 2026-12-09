@@ -1,4 +1,5 @@
 import {
+  BORG_SCALES,
   NORWEGIAN_4X4,
   STATION_STANDARDS,
   changeVerdict,
@@ -81,12 +82,36 @@ function renderZones(a) {
     a.threshold ? 'Zones are fitted to your tested threshold.' : 'Add a tested threshold to fit the zones to you.',
   ].join(' ');
   $('zone-table').innerHTML = `
-    <thead><tr><th>Zone</th><th>Heart rate</th><th>Effort (1–10)</th><th>Borg (6–20)</th><th>What it builds</th></tr></thead>
+    <thead>
+      <tr>
+        <th>Zone</th>
+        <th>Heart rate</th>
+        <th>Borg 6–20 RPE<br /><span class="muted">Linear · 6 (None) – 20 (Max)</span></th>
+        <th>Borg CR10<br /><span class="muted">Ratio · 0 (Nothing) – 10+ (Max)</span></th>
+        <th>What it builds</th>
+      </tr>
+    </thead>
     <tbody>${bands
       .map(
-        (z) => `<tr><th scope="row">${z.id} <span class="muted">${z.name}</span></th><td class="num">${bpm(z.loBpm)}–${bpm(z.hiBpm)} bpm</td><td class="num">${z.rpe}</td><td class="num">${z.borg}</td><td>${z.aim}</td></tr>`,
+        (z) => `<tr>
+          <th scope="row">${z.id} <span class="muted">${z.name}</span></th>
+          <td class="num">${bpm(z.loBpm)}–${bpm(z.hiBpm)} bpm</td>
+          <td><strong class="num">${z.borg}</strong><br /><span class="muted">${z.borgAnchor}</span></td>
+          <td><strong class="num">${z.cr10}</strong><br /><span class="muted">${z.cr10Anchor}</span></td>
+          <td>${z.aim}</td>
+        </tr>`,
       )
       .join('')}</tbody>`;
+}
+
+function renderRpeAnchors() {
+  const renderScale = (scale) => `
+    <div class="rpe-card">
+      <h3>${scale.name} <span class="muted">· ${scale.kind}</span></h3>
+      <p class="rpe-ends">${scale.lowAnchor} &rarr; ${scale.highAnchor}</p>
+      <dl class="rpe-list">${scale.anchors.map(([n, w]) => `<dt>${n}</dt><dd>${w}</dd>`).join('')}</dl>
+    </div>`;
+  $('rpe-anchors').innerHTML = renderScale(BORG_SCALES.rpe620) + renderScale(BORG_SCALES.cr10);
 }
 
 const pct = (f) => `${Math.round(f * 100)}%`;
@@ -262,6 +287,7 @@ function renderAll() {
   renderSession(a);
 }
 
+renderRpeAnchors();
 buildStandardsBoard();
 buildBoard();
 $('zone-form').addEventListener('input', renderAll);
