@@ -5,6 +5,7 @@ import {
   COMPETITOR_PROFILES,
   NORWEGIAN_4X4,
   RACE_BENCHMARKS,
+  ROXZONE_STANDARDS,
   STATION_STANDARDS,
   VENUE_LAYOUTS,
   ZONES,
@@ -13,6 +14,7 @@ import {
   compareRaceToTarget,
   estimateHrMax,
   estimatedPercentile,
+  fillSplitsAtPercentile,
   formatRaceTime,
   formatSignedDelta,
   formatTime,
@@ -275,4 +277,23 @@ test('venue layout applies fairly to both user and target Roxzone, and compareRa
   assert.equal(customCmp.totalDeltaSec, 100);
   assert.equal(customCmp.rankedComponents[0].id, 'wall-balls');
   assert.equal(customCmp.rankedComponents[0].deltaSec, 100);
+});
+
+test('ROXZONE_STANDARDS and fillSplitsAtPercentile populate all 10 spectrum cards accurately', () => {
+  for (const div of ['open-men', 'open-women']) {
+    const rox = ROXZONE_STANDARDS[div];
+    assert.equal(rox.id, 'roxzone');
+    assert.ok(rox.minSec < rox.goldMax && rox.goldMax < rox.silverMax && rox.silverMax < rox.bronzeMax && rox.bronzeMax < rox.maxSec);
+    assert.equal(sliderPosToSeconds(900, rox), rox.goldMax);
+    assert.equal(sliderPosToSeconds(700, rox), rox.bronzeMax);
+
+    const goldFill = fillSplitsAtPercentile(div, 10);
+    assert.equal(Object.keys(goldFill).length, 10);
+    assert.equal(goldFill.runs, STATION_STANDARDS[div][0].goldMax);
+    assert.equal(goldFill.roxzone, rox.goldMax);
+
+    const medFill = fillSplitsAtPercentile(div, 50);
+    assert.equal(medFill.runs, STATION_STANDARDS[div][0].medianSec);
+    assert.equal(medFill.roxzone, rox.medianSec);
+  }
 });

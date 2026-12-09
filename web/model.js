@@ -412,9 +412,14 @@ export const RACE_BENCHMARKS = {
   },
 };
 
+export const ROXZONE_STANDARDS = {
+  'open-men': buildStandard('roxzone', 'Roxzone transitions', '16 corral entries & exits · base time', 298, 457),
+  'open-women': buildStandard('roxzone', 'Roxzone transitions', '16 corral entries & exits · base time', 331, 492),
+};
+
 export const VENUE_LAYOUTS = {
   compact: { id: 'compact', label: 'Compact hall', offsetSec: -90, note: 'Shorter inner-venue corridors (−1:30)' },
-  typical: { id: 'typical', label: 'Typical venue', offsetSec: 0, note: 'Season-median Roxzone distance (0:00)' },
+  typical: { id: 'typical', label: 'Typical venue', offsetSec: 0, note: 'Season-median transition distance (0:00)' },
   large: { id: 'large', label: 'Large hall', offsetSec: 120, note: 'Longer exhibition-hall chutes (+2:00)' },
 };
 
@@ -549,6 +554,16 @@ export function estimatedPercentile(seconds, anchor) {
   const z = (anchor.medianSec - seconds) / sigma;
   const cdf = 0.5 * (1 + erf(z / Math.SQRT2));
   return Math.max(1, Math.min(99, Math.round((1 - cdf) * 100)));
+}
+
+/** Generate split values for all 10 Tab-1 spectrum sliders (runs 1 km pace, 8 stations, and base Roxzone) at a field percentile. */
+export function fillSplitsAtPercentile(division, pct) {
+  const filled = {};
+  for (const std of STATION_STANDARDS[division]) {
+    filled[std.id] = splitAtPercentile(std, pct);
+  }
+  filled.roxzone = splitAtPercentile(ROXZONE_STANDARDS[division], pct);
+  return filled;
 }
 
 /**

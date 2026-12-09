@@ -74,7 +74,7 @@ test('UI invariants: aligned 70/80/90% spectrum cut-off axis, %HRR zone column, 
   assert.match(hyroxCss, /\.cutoff-gold-lbl\s*\{[^}]*right:\s*0;/);
 });
 
-test('UI invariants: 9th full-width Runs card and unified 2-step Section 3 Race Splits & Predictor', () => {
+test('UI invariants: 9th full-width Runs card, 10th full-width Roxzone card below stations, Quick-fill bar, and unified 2-step Section 3', () => {
   assert.match(html, /href="#standards">Race &amp; Stations<\/a>/);
   assert.ok(!html.includes('href="#predictor"'));
   assert.match(html, /class="unifiedScoreboard"/);
@@ -83,11 +83,19 @@ test('UI invariants: 9th full-width Runs card and unified 2-step Section 3 Race 
   assert.match(html, /id="tab-gains"[^>]*role="tab"/);
   assert.match(html, /id="panel-splits"[^>]*role="tabpanel"/);
   assert.match(html, /id="panel-gains"[^>]*role="tabpanel"/);
-  assert.match(html, /id="roxzone-input"/);
+  assert.match(html, /id="quick-fill-bar"/);
+  assert.match(html, /data-fill-pct="10"/);
+  assert.match(html, /data-fill-pct="50"/);
   assert.match(html, /id="btn-clone-self"/);
   assert.match(html, /id="gap-board"/);
   assert.match(appJs, /std-card-full/);
   assert.match(appJs, /runs-total-pill/);
+  assert.match(appJs, /roxzone-total-pill/);
+  assert.match(appJs, /allStandardsForDivision/);
+  assert.match(appJs, /applyQuickFill/);
+  // Ensure quick-fill bar sits above standards-board and Roxzone/Venue sits inside standards-board after stations
+  assert.ok(html.indexOf('id="quick-fill-bar"') < html.indexOf('id="standards-board"'));
+  assert.ok(!html.slice(0, html.indexOf('id="standards-board"')).includes('id="venue-pick"'));
   assert.match(hyroxCss, /\.std-card-full\s*\{[^}]*grid-column:\s*1 \/ -1;/);
 });
 
