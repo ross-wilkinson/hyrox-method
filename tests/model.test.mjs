@@ -10,8 +10,10 @@ import {
   formatTime,
   hrMaxToReserve,
   karvonen,
+  mdc95,
   parseTimeSeconds,
   readiness,
+  sdDiff,
   secondsToSliderPos,
   sliderPosToSeconds,
   stationStandardVerdict,
@@ -115,9 +117,15 @@ test('readiness gate', () => {
   assert.equal(readiness({ outOfRange: [], rhrAboveBaselineBpm: 0, pain: true }).status, 'red');
 });
 
-test('a change counts only beyond 1.5 x typical error', () => {
+test('change detection uses SD_diff (sqrt(2) * TE) and MDC_95 (1.96 * sqrt(2) * TE)', () => {
+  assert.ok(Math.abs(sdDiff(5) - Math.SQRT2 * 5) < 1e-12);
+  assert.ok(Math.abs(mdc95(5) - 1.96 * Math.SQRT2 * 5) < 1e-12);
+  // TE = 5 -> SD_diff ≈ 7.07 s, MDC_95 ≈ 13.86 s
   assert.equal(changeVerdict(300, 293, 5).status, 'noise');
-  assert.equal(changeVerdict(300, 292, 5).status, 'better');
-  assert.equal(changeVerdict(300, 308, 5).status, 'worse');
+  const possible = changeVerdict(300, 290, 5);
+  assert.equal(possible.status, 'possible');
+  assert.equal(possible.direction, 'better');
+  assert.equal(changeVerdict(300, 286, 5).status, 'better');
+  assert.equal(changeVerdict(300, 314, 5).status, 'worse');
   assert.equal(changeVerdict(300, NaN, 5).status, 'none');
 });

@@ -25,6 +25,7 @@ const bpm = (v) => Math.round(v);
 const STATIONS = ['Runs (8 × 1 km)', 'SkiErg, 1,000 m', 'Sled push, 50 m', 'Sled pull, 50 m', 'Burpee broad jumps, 80 m', 'Rowing, 1,000 m', 'Farmers carry, 200 m', 'Sandbag lunges, 100 m', 'Wall balls, 100 reps'];
 const LIGHT = {
   better: { icon: '▲', label: 'Real improvement', cls: 'green' },
+  possible: { icon: '◆', label: 'Possible signal', cls: 'bronze' },
   noise: { icon: '●', label: 'Within noise', cls: 'amber' },
   worse: { icon: '▼', label: 'Real decline', cls: 'red' },
   none: { icon: '', label: '—', cls: '' },
@@ -121,10 +122,10 @@ function anchors() {
 
 function updateHeroHrKpis(a) {
   const reserve = Math.max(0, Math.round(a.hrMax - a.hrRest));
-  $('kpi-hrmax').textContent = `${bpm(a.hrMax)} bpm`;
+  $('kpi-hrmax').textContent = `${reserve} bpm`;
   $('kpi-hrmax-sub').textContent = a.estimated
-    ? `Provisional · HRR ${reserve} bpm`
-    : `As tested · HRR ${reserve} bpm`;
+    ? `HRmax ${bpm(a.hrMax)} est. − HRrest ${bpm(a.hrRest)}`
+    : `HRmax ${bpm(a.hrMax)} tested − HRrest ${bpm(a.hrRest)}`;
   $('kpi-fxf').textContent = `${bpm(0.9 * a.hrMax)}–${bpm(0.95 * a.hrMax)} bpm`;
 }
 
@@ -142,15 +143,19 @@ function updateHeroStationKpi() {
 }
 
 function renderZones(a) {
+  const reserve = a.hrMax - a.hrRest;
   const bands = zoneBands(a.hrRest, a.hrMax, a.threshold);
   $('zone-note').textContent = [
-    a.estimated ? `Maximum estimated as 208 − 0.7 × age = ${bpm(a.hrMax)} bpm. Treat these zones as provisional until you test it.` : `Maximum ${bpm(a.hrMax)} bpm, as tested.`,
+    a.estimated
+      ? `HRrest ${bpm(a.hrRest)} bpm; HRmax estimated as 208 − 0.7 × age = ${bpm(a.hrMax)} bpm (reserve ${bpm(reserve)} bpm). Treat these zones as provisional until you test HRmax.`
+      : `HRrest ${bpm(a.hrRest)} bpm; HRmax ${bpm(a.hrMax)} bpm as tested (reserve ${bpm(reserve)} bpm).`,
     a.threshold ? 'Zones are fitted to your tested threshold.' : 'Add a tested threshold to fit the zones to you.',
   ].join(' ');
   $('zone-table').innerHTML = `
     <thead>
       <tr>
         <th>Zone</th>
+        <th>%HRR<br /><span class="muted">Karvonen reserve</span></th>
         <th>Heart rate</th>
         <th>Borg 6–20 RPE<br /><span class="muted">Linear · 6 (None) – 20 (Max)</span></th>
         <th>Borg CR10<br /><span class="muted">Ratio · 0 (Nothing) – 10+ (Max)</span></th>
@@ -158,15 +163,18 @@ function renderZones(a) {
       </tr>
     </thead>
     <tbody>${bands
-      .map(
-        (z) => `<tr>
+      .map((z) => {
+        const loPct = Math.round(((z.loBpm - a.hrRest) / reserve) * 100);
+        const hiPct = Math.round(((z.hiBpm - a.hrRest) / reserve) * 100);
+        return `<tr>
           <th scope="row"><span class="zoneTag"><span class="zoneDot ${z.id.toLowerCase()}" aria-hidden="true"></span><span>${z.id} <span class="muted">${z.name}</span></span></span></th>
+          <td class="num"><strong>${loPct}–${hiPct}%</strong></td>
           <td class="num">${bpm(z.loBpm)}–${bpm(z.hiBpm)} bpm</td>
           <td><strong class="num">${z.borg}</strong><br /><span class="muted">${z.borgAnchor}</span></td>
           <td><strong class="num">${z.cr10}</strong><br /><span class="muted">${z.cr10Anchor}</span></td>
           <td>${z.aim}</td>
-        </tr>`,
-      )
+        </tr>`;
+      })
       .join('')}</tbody>`;
 }
 
@@ -218,7 +226,7 @@ function renderSession(a) {
     <li><span class="sw work"></span>Effort: 4 min at 90–95% of max, ${ofMax([0.9, 0.95])} bpm</li>
     <li><span class="sw easy"></span>Active recovery &amp; cool-down: 3 min at 70% of max, about ${ofMax([0.7, 0.7])} bpm</li>
     <li><span class="sw prep"></span>Warm-up: 10 min at 70% of max, about ${ofMax([0.7, 0.7])} bpm</li>`;
-  $('fxf-note').innerHTML = `<strong>Where it comes from.</strong> In Helgerud and colleagues (<em>Med Sci Sports Exerc</em>, 2007), 40 moderately trained men ran this exact 38-minute session (10 min warm-up, 4 × 4 min with 3 × 3 min active breaks, and a 3 min cool-down) three times a week for eight weeks. Their VO2max rose 7.2%, more than with steady running of the same total work. For you, 90–95% of max is ${Math.round(lo * 100)}–${pct(hi)} of your reserve, so the low end sits ${where}.`;
+  $('fxf-note').innerHTML = `<strong>Where it comes from.</strong> In Helgerud and colleagues (<em>Med Sci Sports Exerc</em>, 2007), 40 moderately trained men ran this exact 38-minute session (10 min warm-up, 4 × 4 min with 3 × 3 min active breaks, and a 3 min cool-down) three times a week for eight weeks. Their VO2max rose 7.2%, more than with steady running of the same total work. For you, 90–95% HRmax is ${Math.round(lo * 100)}–${pct(hi)} of your %HRR reserve, so the low end sits ${where}.`;
 }
 
 function currentDivision() {
@@ -283,11 +291,10 @@ function buildStandardsBoard() {
             </div>
             <input class="spectrum-slider" type="range" min="0" max="1000" step="1" value="${pos}"
               data-slider="${s.id}" aria-label="${s.name} tier spectrum slider" />
-            <div class="spectrum-labels">
-              <div class="lbl-red"><strong>Priority · 30–100%</strong>&gt; ${formatTime(s.bronzeMax)}</div>
-              <div class="lbl-bronze"><strong>Bronze · 20–30%</strong>${formatTime(s.silverMax + 1)}–${formatTime(s.bronzeMax)}</div>
-              <div class="lbl-silver"><strong>Silver · 10–20%</strong>${formatTime(s.goldMax + 1)}–${formatTime(s.silverMax)}</div>
-              <div class="lbl-gold"><strong>Gold · 0–10%</strong>&le; ${formatTime(s.goldMax)}</div>
+            <div class="spectrum-cutoffs" aria-label="Split cutoffs for ${s.name}">
+              <span><span class="cutoffDot seg-bronze" aria-hidden="true"></span>30% &le; ${formatTime(s.bronzeMax)}</span>
+              <span><span class="cutoffDot seg-silver" aria-hidden="true"></span>20% &le; ${formatTime(s.silverMax)}</span>
+              <span><span class="cutoffDot seg-gold" aria-hidden="true"></span>10% &le; ${formatTime(s.goldMax)}</span>
             </div>
           </div>
         </div>`;
@@ -334,7 +341,7 @@ function renderReadiness() {
 
 function buildBoard() {
   $('board').innerHTML = `
-    <thead><tr><th>Station</th><th>Baseline (s)</th><th>Today (s)</th><th>Typical error (s)</th><th>Verdict</th></tr></thead>
+    <thead><tr><th>Station</th><th>Baseline (s)</th><th>Today (s)</th><th>Typical error (s)</th><th>Verdict (vs. MDC<sub>95</sub>)</th></tr></thead>
     <tbody>${STATIONS.map(
       (name, i) => `<tr><th scope="row">${name}</th>
         <td><input aria-label="${name} baseline" data-i="${i}" data-f="b" type="number" min="0" /></td>
@@ -342,8 +349,15 @@ function buildBoard() {
         <td><input aria-label="${name} typical error" data-i="${i}" data-f="e" type="number" min="0" /></td>
         <td id="v${i}" class="verdict-cell"></td></tr>`,
     ).join('')}</tbody>`;
-  const ex = { b: 300, t: 288, e: 5 };
-  for (const [f, v] of Object.entries(ex)) document.querySelector(`[data-i="1"][data-f="${f}"]`).value = v;
+  const examples = [
+    { i: 1, b: 300, t: 285, e: 5 },
+    { i: 5, b: 310, t: 300, e: 5 },
+  ];
+  for (const ex of examples) {
+    for (const f of ['b', 't', 'e']) {
+      document.querySelector(`[data-i="${ex.i}"][data-f="${f}"]`).value = ex[f];
+    }
+  }
 }
 
 function renderBoard() {
@@ -354,7 +368,14 @@ function renderBoard() {
     };
     const r = changeVerdict(get('b'), get('t'), get('e'));
     const l = LIGHT[r.status];
-    const detail = r.status === 'none' ? '' : ` <span class="muted">${r.delta > 0 ? '+' : ''}${r.delta.toFixed(0)} s vs ±${r.threshold.toFixed(1)} s</span>`;
+    let detail = '';
+    if (r.status === 'possible') {
+      const sign = r.delta > 0 ? '+' : '';
+      detail = ` <span class="muted">${sign}${r.delta.toFixed(0)} s (SD<sub>&Delta;</sub> ${r.sdDiff.toFixed(1)} &ndash; MDC<sub>95</sub> ${r.mdc95.toFixed(1)} s)</span>`;
+    } else if (r.status !== 'none') {
+      const sign = r.delta > 0 ? '+' : '';
+      detail = ` <span class="muted">${sign}${r.delta.toFixed(0)} s vs. MDC<sub>95</sub> &plusmn;${r.mdc95.toFixed(1)} s</span>`;
+    }
     $(`v${i}`).innerHTML = l.cls ? `<span class="pill ${l.cls}"><span aria-hidden="true">${l.icon}</span> ${l.label}</span>${detail}` : l.label;
   });
 }

@@ -46,4 +46,19 @@ test('UI invariants: proportional 70/10/10/10 spectrum bars and destination-awar
 test('UI invariants: clinician-tight US English with no exclamation marks in HTML prose', () => {
   const prose = html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<[^>]+>/g, ' ');
   assert.ok(!prose.includes('!'), 'Visible HTML copy should not contain exclamation marks');
+  assert.ok(!html.toLowerCase().includes('the portfolio'), 'Should use "my portfolio" instead of "the portfolio"');
+  assert.ok(html.includes('my portfolio'));
+});
+
+test('UI invariants: de-cluttered spectrum bars, %HRR zone column, MDC95 + Endure, and footer product cards', () => {
+  assert.match(html, /class="tierLegend"/);
+  assert.ok(!appJs.includes('Priority · 30–100%</strong>'));
+  assert.match(appJs, /<th>%HRR/);
+  assert.match(html, /MDC<sub>95<\/sub>/);
+  assert.match(html, /Alex Hutchinson/);
+  assert.match(html, /Endure/);
+  const cardMatches = html.match(/class="footerProductCard"/g) || [];
+  assert.equal(cardMatches.length, 6);
+  const iconMatches = html.match(/class="footerProductIcon"/g) || [];
+  assert.equal(iconMatches.length, 6);
 });
