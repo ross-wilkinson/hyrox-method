@@ -98,7 +98,7 @@ export const ZONES = [
   },
   {
     id: 'Z5',
-    name: 'Severe intensity',
+    name: 'Maximal intensity',
     lo: 0.88,
     hi: 1.0,
     borg: '18–20',
