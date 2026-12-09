@@ -291,10 +291,13 @@ function buildStandardsBoard() {
             </div>
             <input class="spectrum-slider" type="range" min="0" max="1000" step="1" value="${pos}"
               data-slider="${s.id}" aria-label="${s.name} tier spectrum slider" />
-            <div class="spectrum-cutoffs" aria-label="Split cut-offs for ${s.name}">
-              <span><span class="cutoffDot tier-bronze" aria-hidden="true"></span>&le; ${formatTime(s.bronzeMax)}</span>
-              <span><span class="cutoffDot tier-silver" aria-hidden="true"></span>&le; ${formatTime(s.silverMax)}</span>
-              <span><span class="cutoffDot tier-gold" aria-hidden="true"></span>&le; ${formatTime(s.goldMax)}</span>
+            <div class="spectrum-axis" aria-label="Split cut-offs for ${s.name}">
+              <div class="cutoff-tick cutoff-bronze" style="left: 70%" aria-hidden="true"></div>
+              <span class="cutoff-lbl cutoff-bronze-lbl"><span class="cutoffDot tier-bronze" aria-hidden="true"></span>&le; ${formatTime(s.bronzeMax)}</span>
+              <div class="cutoff-tick cutoff-silver" style="left: 80%" aria-hidden="true"></div>
+              <span class="cutoff-lbl cutoff-silver-lbl"><span class="cutoffDot tier-silver" aria-hidden="true"></span>&le; ${formatTime(s.silverMax)}</span>
+              <div class="cutoff-tick cutoff-gold" style="left: 90%" aria-hidden="true"></div>
+              <span class="cutoff-lbl cutoff-gold-lbl"><span class="cutoffDot tier-gold" aria-hidden="true"></span>&le; ${formatTime(s.goldMax)}</span>
             </div>
           </div>
         </div>`;

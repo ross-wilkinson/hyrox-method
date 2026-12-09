@@ -50,7 +50,7 @@ test('UI invariants: clinician-tight US English with no exclamation marks in HTM
   assert.ok(html.includes('my portfolio'));
 });
 
-test('UI invariants: de-cluttered spectrum bars, %HRR zone column, MDC95 + Endure, and footer product cards', () => {
+test('UI invariants: aligned 70/80/90% spectrum cut-off axis, %HRR zone column, MDC95 + Endure, and footer product cards', () => {
   assert.match(html, /class="tierLegend"/);
   assert.ok(!appJs.includes('Priority · 30–100%</strong>'));
   assert.ok(!appJs.includes('30% &le;'));
@@ -65,4 +65,11 @@ test('UI invariants: de-cluttered spectrum bars, %HRR zone column, MDC95 + Endur
   assert.equal(cardMatches.length, 6);
   const iconMatches = html.match(/class="footerProductIcon"/g) || [];
   assert.equal(iconMatches.length, 6);
+  assert.match(appJs, /class="spectrum-axis"/);
+  assert.match(appJs, /class="cutoff-tick cutoff-bronze" style="left: 70%"/);
+  assert.match(appJs, /class="cutoff-tick cutoff-silver" style="left: 80%"/);
+  assert.match(appJs, /class="cutoff-tick cutoff-gold" style="left: 90%"/);
+  assert.match(hyroxCss, /\.cutoff-bronze-lbl\s*\{[^}]*right:\s*30%;/);
+  assert.match(hyroxCss, /\.cutoff-silver-lbl\s*\{[^}]*right:\s*20%;/);
+  assert.match(hyroxCss, /\.cutoff-gold-lbl\s*\{[^}]*right:\s*0;/);
 });
