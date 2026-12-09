@@ -2,20 +2,31 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   BORG_SCALES,
+  COMPETITOR_PROFILES,
   NORWEGIAN_4X4,
+  RACE_BENCHMARKS,
   STATION_STANDARDS,
+  VENUE_LAYOUTS,
   ZONES,
+  buildTargetProfile,
   changeVerdict,
+  compareRaceToTarget,
   estimateHrMax,
+  estimatedPercentile,
+  formatRaceTime,
+  formatSignedDelta,
   formatTime,
   hrMaxToReserve,
+  invNorm,
   karvonen,
   mdc95,
   parseTimeSeconds,
+  predictHyroxRace,
   readiness,
   sdDiff,
   secondsToSliderPos,
   sliderPosToSeconds,
+  splitAtPercentile,
   stationStandardVerdict,
   zoneBands,
 } from '../web/model.js';
@@ -87,7 +98,8 @@ test('station time parser and formatter handle m:ss and raw seconds', () => {
 test('Gold (0–10%) / Silver (10–20%) / Bronze (20–30%) / Priority (30–100%) standards and spectrum slider mapping', () => {
   for (const div of ['open-men', 'open-women']) {
     const list = STATION_STANDARDS[div];
-    assert.equal(list.length, 8);
+    assert.equal(list.length, 9);
+    assert.equal(list[0].id, 'runs');
     for (const s of list) {
       assert.ok(s.minSec < s.goldMax && s.goldMax < s.silverMax && s.silverMax < s.bronzeMax && s.bronzeMax < s.maxSec);
       assert.equal(stationStandardVerdict(s.goldMax, s).status, 'gold');
@@ -128,4 +140,125 @@ test('change detection uses SD_diff (sqrt(2) * TE) and MDC_95 (1.96 * sqrt(2) * 
   assert.equal(changeVerdict(300, 286, 5).status, 'better');
   assert.equal(changeVerdict(300, 314, 5).status, 'worse');
   assert.equal(changeVerdict(300, NaN, 5).status, 'none');
+});
+
+test('invNorm, splitAtPercentile, and estimatedPercentile align with empirical gold/silver/bronze/median anchors', () => {
+  assert.ok(Math.abs(invNorm(0.5)) < 1e-8);
+  assert.ok(Math.abs(invNorm(0.9) - 1.28155156) < 1e-6);
+
+  for (const div of ['open-men', 'open-women']) {
+    for (const std of STATION_STANDARDS[div]) {
+      assert.ok(Math.abs(splitAtPercentile(std, 10) - std.goldMax) <= 1);
+      assert.ok(Math.abs(splitAtPercentile(std, 20) - std.silverMax) <= 1);
+      assert.ok(Math.abs(splitAtPercentile(std, 30) - std.bronzeMax) <= 1);
+      assert.ok(Math.abs(splitAtPercentile(std, 50) - std.medianSec) <= 1);
+      assert.equal(estimatedPercentile(std.goldMax, std), 10);
+      assert.equal(estimatedPercentile(std.medianSec, std), 50);
+    }
+    const rox = RACE_BENCHMARKS[div].roxzone;
+    assert.equal(splitAtPercentile(rox, 10), rox.goldMax);
+    assert.equal(splitAtPercentile(rox, 50), rox.medianSec);
+  }
+});
+
+test('predictHyroxRace sums run + 8 stations + roxzone and composition shares equal 100%', () => {
+  assert.equal(formatRaceTime(4211), '1:10:11');
+  assert.equal(formatSignedDelta(65), '+1:05');
+  assert.equal(formatSignedDelta(-65), '−1:05');
+  assert.equal(formatSignedDelta(0), '0:00');
+
+  const stationSeconds = {
+    skierg: 250,
+    'sled-push': 158,
+    'sled-pull': 268,
+    bbj: 320,
+    row: 280,
+    carry: 112,
+    lunges: 285,
+    'wall-balls': 430,
+  };
+  const pred = predictHyroxRace({
+    division: 'open-men',
+    stationSeconds,
+    runPaceSec: 300,
+    roxzoneBaseSec: 400,
+    venueOffsetSec: 120,
+  });
+  assert.equal(pred.run8kSec, 2400);
+  assert.equal(pred.stationsTotalSec, 2103);
+  assert.equal(pred.roxzoneSec, 520);
+  assert.equal(pred.totalSec, 2400 + 2103 + 520);
+  assert.equal(pred.shares.runPct + pred.shares.stationsPct + pred.shares.roxzonePct, 100);
+});
+
+test('venue layout applies fairly to both user and target Roxzone, and compareRaceToTarget ranks gaps descending', () => {
+  const div = 'open-men';
+  const rox30 = splitAtPercentile(RACE_BENCHMARKS[div].roxzone, 30);
+  const stationSeconds = Object.fromEntries(
+    STATION_STANDARDS[div].filter((s) => s.id !== 'runs').map((s) => [s.id, s.bronzeMax]),
+  );
+
+  for (const venue of Object.values(VENUE_LAYOUTS)) {
+    const userPred = predictHyroxRace({
+      division: div,
+      stationSeconds,
+      runPaceSec: STATION_STANDARDS[div][0].bronzeMax,
+      roxzoneBaseSec: rox30,
+      venueOffsetSec: venue.offsetSec,
+    });
+    const target30 = buildTargetProfile({
+      division: div,
+      mode: 'percentile',
+      targetPct: 30,
+      venueOffsetSec: venue.offsetSec,
+    });
+    const cmp = compareRaceToTarget({
+      division: div,
+      userComponents: userPred.components,
+      targetComponents: target30,
+    });
+    const roxRow = cmp.rankedComponents.find((r) => r.id === 'roxzone');
+    assert.equal(roxRow.deltaSec, 0);
+  }
+
+  // Test archetype ranking and custom per-component overrides
+  const userPred = predictHyroxRace({
+    division: div,
+    stationSeconds: { ...stationSeconds, 'wall-balls': 460, 'sled-push': 130 },
+    runPaceSec: 310,
+    roxzoneBaseSec: 400,
+    venueOffsetSec: 0,
+  });
+  const pureRunner = buildTargetProfile({
+    division: div,
+    mode: 'archetype',
+    archetypeId: 'pure-runner',
+    venueOffsetSec: 0,
+  });
+  assert.ok(COMPETITOR_PROFILES['pure-runner']);
+  const cmp = compareRaceToTarget({
+    division: div,
+    userComponents: userPred.components,
+    targetComponents: pureRunner,
+  });
+  assert.equal(cmp.rankedComponents.length, 10);
+  for (let i = 1; i < cmp.rankedComponents.length; i++) {
+    assert.ok(cmp.rankedComponents[i - 1].deltaSec >= cmp.rankedComponents[i].deltaSec);
+  }
+  const sumDeltas = cmp.rankedComponents.reduce((s, r) => s + r.deltaSec, 0);
+  assert.equal(sumDeltas, cmp.totalDeltaSec);
+
+  const customTarget = buildTargetProfile({
+    division: div,
+    mode: 'custom',
+    customTargetSeconds: { ...userPred.components, 'wall-balls': 360 },
+  });
+  const customCmp = compareRaceToTarget({
+    division: div,
+    userComponents: userPred.components,
+    targetComponents: customTarget,
+  });
+  assert.equal(customCmp.totalDeltaSec, 100);
+  assert.equal(customCmp.rankedComponents[0].id, 'wall-balls');
+  assert.equal(customCmp.rankedComponents[0].deltaSec, 100);
 });

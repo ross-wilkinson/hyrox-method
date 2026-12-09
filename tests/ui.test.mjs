@@ -73,3 +73,14 @@ test('UI invariants: aligned 70/80/90% spectrum cut-off axis, %HRR zone column, 
   assert.match(hyroxCss, /\.cutoff-silver-lbl\s*\{[^}]*right:\s*20%;/);
   assert.match(hyroxCss, /\.cutoff-gold-lbl\s*\{[^}]*right:\s*0;/);
 });
+
+test('UI invariants: 9th full-width Runs card and Section 3b Race Predictor & Gap Analyzer', () => {
+  assert.match(html, /href="#predictor"/);
+  assert.match(html, /id="predictor"/);
+  assert.match(html, /id="roxzone-input"/);
+  assert.match(html, /id="btn-clone-self"/);
+  assert.match(html, /id="gap-board"/);
+  assert.match(appJs, /std-card-full/);
+  assert.match(appJs, /runs-total-pill/);
+  assert.match(hyroxCss, /\.std-card-full\s*\{[^}]*grid-column:\s*1 \/ -1;/);
+});

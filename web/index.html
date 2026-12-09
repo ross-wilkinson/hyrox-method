@@ -32,6 +32,7 @@
         <a href="#zones">Zones</a>
         <a href="#norwegian-4x4">4&times;4 Session</a>
         <a href="#standards">Stations</a>
+        <a href="#predictor">Predictor</a>
         <a href="#readiness">Readiness</a>
         <a href="#other-projects">Other projects</a>
         <button id="themeToggle" class="themeBtn" type="button" aria-label="Switch theme"></button>
@@ -186,7 +187,7 @@
         </fieldset>
       </div>
       <p class="panelLead">
-        Drag any station slider&mdash;or type your split as <code>m:ss</code>&mdash;to see where your time sits across the
+        Drag any spectrum slider&mdash;or type your split as <code>m:ss</code>&mdash;to see where your time sits across the
         proportional 70 / 10 / 10 / 10 field distribution and how many seconds separate you from the next cut-off.
       </p>
       <div class="tierLegend" aria-label="Station performance tier key">
@@ -197,12 +198,112 @@
       </div>
       <div id="standards-board" class="standards-list"></div>
       <p class="note">
-        <strong>Source.</strong> Gold (top 10%) and field-median anchors come from RoxHype&rsquo;s global HYROX Open race
-        dataset (177,264+ Men Open and 100,281+ Women Open finishes). Silver (20%) and Bronze (30%) cut-offs are
-        interpolated between Top 10% and median using standard normal quantile ratios, with Priority marking splits
-        slower than the 30% cut-off. Weights and target heights follow the HYROX 2025/26 Singles Rulebook (R1,
-        section 9).
+        <strong>Source.</strong> Gold (top 10%) and field-median anchors for 8 &times; 1 km running and all eight workout
+        stations come from RoxHype&rsquo;s global HYROX Open race dataset (177,264+ Men Open and 100,281+ Women Open
+        finishes). Silver (20%) and Bronze (30%) cut-offs are interpolated between Top 10% and median using standard
+        normal quantile ratios, with Priority marking splits slower than the 30% cut-off. Weights and target heights
+        follow the HYROX 2025/26 Singles Rulebook (R1, section 9).
       </p>
+    </section>
+
+    <section id="predictor" class="panel" aria-labelledby="predictor-heading">
+      <div class="panelHead panelHeadWrap">
+        <div>
+          <p class="eyebrow">3b &middot; Race time predictor &amp; competitor gap</p>
+          <h2 id="predictor-heading">Projected HYROX finish &amp; where to gain time</h2>
+        </div>
+        <span class="badgeMeta" id="pred-division-badge">Men Open</span>
+      </div>
+      <p class="panelLead">
+        Combines your 8 &times; 1 km run pace and eight station splits from above with your Roxzone transition pace and
+        venue floor-plan offset, then ranks every component against a target percentile, competitor archetype, or custom
+        next-race profile.
+      </p>
+
+      <div class="predictorControls">
+        <div class="controlGroup">
+          <span class="fieldLabel">Roxzone transition pace (16 corral entries &amp; exits)</span>
+          <div class="controlInline">
+            <fieldset id="roxzone-pace-pick" class="seg segCompact">
+              <legend class="sr-only">Roxzone transition pace</legend>
+              <label><input type="radio" name="rox-pace" value="fast" /> Fast &middot; Top 15%</label>
+              <label><input type="radio" name="rox-pace" value="steady" checked /> Steady &middot; Top 30%</label>
+              <label><input type="radio" name="rox-pace" value="typical" /> Typical &middot; Median</label>
+              <label><input type="radio" name="rox-pace" value="custom" /> Custom</label>
+            </fieldset>
+            <label class="roxCustomField">
+              <span class="sr-only">Roxzone time (m:ss)</span>
+              <input id="roxzone-input" class="std-time-input" type="text" inputmode="numeric" value="7:03" aria-label="Roxzone total time (m:ss)" />
+            </label>
+          </div>
+        </div>
+        <div class="controlGroup">
+          <span class="fieldLabel">Venue layout offset (applied equally to both profiles)</span>
+          <div class="controlInline">
+            <fieldset id="venue-pick" class="seg segCompact">
+              <legend class="sr-only">Venue layout</legend>
+              <label><input type="radio" name="venue" value="compact" /> Compact (&minus;1:30)</label>
+              <label><input type="radio" name="venue" value="typical" checked /> Typical (0:00)</label>
+              <label><input type="radio" name="venue" value="large" /> Large Hall (+2:00)</label>
+            </fieldset>
+          </div>
+          <p class="note controlNote" id="venue-note"></p>
+        </div>
+      </div>
+
+      <div class="predictorHero">
+        <div class="predKpiGrid">
+          <div class="predKpi">
+            <span class="kpiLabel">Predicted Finish</span>
+            <span class="predBigValue" id="pred-finish">1:22:30</span>
+            <span class="kpiSub" id="pred-finish-sub">8 km run + 8 stations + Roxzone</span>
+          </div>
+          <div class="predKpi">
+            <span class="kpiLabel">Est. Overall Standing</span>
+            <span class="predBigValue" id="pred-standing">Top 32%</span>
+            <span class="kpiSub" id="pred-standing-sub">vs. Men Open race finishes</span>
+          </div>
+          <div class="predKpi">
+            <span class="kpiLabel">Gap to Target</span>
+            <span class="predBigValue" id="pred-gap">+4:12</span>
+            <span class="kpiSub" id="pred-gap-sub">vs. Top 20% target</span>
+          </div>
+        </div>
+
+        <div class="compositionWrap">
+          <div id="composition-bar" class="compositionBar" role="img" aria-label="Race time composition across running, stations, and Roxzone"></div>
+          <div id="composition-legend" class="compositionLegend"></div>
+        </div>
+      </div>
+
+      <div class="targetPanel">
+        <div class="targetToolbar">
+          <fieldset id="target-mode-pick" class="seg">
+            <legend class="sr-only">Comparison target mode</legend>
+            <label><input type="radio" name="target-mode" value="percentile" checked /> Percentile Target</label>
+            <label><input type="radio" name="target-mode" value="archetype" /> Competitor Archetype</label>
+            <label><input type="radio" name="target-mode" value="custom" /> Custom (&ldquo;Version 2 of You&rdquo;)</label>
+          </fieldset>
+          <div class="targetActions">
+            <button id="btn-clone-self" class="actionBtn" type="button">Copy my splits</button>
+            <button id="btn-reset-target" class="actionBtn actionBtnGhost" type="button" hidden>Reset to preset</button>
+          </div>
+        </div>
+
+        <div id="target-subcontrols" class="targetSubcontrols"></div>
+        <div id="top-gains-banner" class="topGainsBanner" aria-live="polite"></div>
+        <div id="whatif-banner" class="whatIfBanner" aria-live="polite"></div>
+
+        <div class="table-wrap gapTableWrap">
+          <table id="gap-board" class="gapTable"></table>
+        </div>
+        <p class="note">
+          <strong>Method note.</strong> Percentile targets (5%&ndash;75%) use normal-quantile interpolation between
+          RoxHype / GetHyro Open Gold (10%) and Median (50%) anchors (Open Men: 8 km 34:16 / 41:44, Roxzone 4:58 / 7:37,
+          Overall 1:10:11 / 1:27:49; Open Women: 8 km 39:04 / 46:48, Roxzone 5:31 / 8:12, Overall 1:18:08 / 1:36:08).
+          Empirical race distributions are mildly right-skewed, and venue Roxzone distances vary by &plusmn;1.5&ndash;2.5 min.
+        </p>
+      </div>
     </section>
 
     <section id="change-check" class="panel" aria-labelledby="real-heading">

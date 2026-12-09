@@ -382,6 +382,37 @@ rect.prep { fill: var(--prep); }
   gap: 10px;
 }
 
+.std-card-full {
+  grid-column: 1 / -1;
+}
+
+.runsTotalPill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.runsPaceUnit {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.runsFadeNote {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
 .std-head {
   display: flex;
   flex-wrap: wrap;
@@ -895,11 +926,413 @@ rect.prep { fill: var(--prep); }
   text-overflow: ellipsis;
 }
 
+/* Section 3b: Race Time Predictor & Competitor Gap */
+.predictorControls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.controlGroup {
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.controlInline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.segCompact label {
+  padding: 5px 11px;
+  font-size: 12.5px;
+}
+
+.roxCustomField {
+  display: inline-flex;
+  align-items: center;
+}
+
+.controlNote {
+  margin: 0;
+  font-size: 12px;
+}
+
+.predictorHero {
+  padding: 18px 20px;
+  border-radius: 18px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.predKpiGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.predKpi {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.predBigValue {
+  font-size: clamp(24px, 3vw, 32px);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+
+.predBigValue.is-faster { color: var(--g); }
+.predBigValue.is-slower { color: var(--hyrox-accent); }
+
+.compositionWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.compositionBar {
+  display: flex;
+  width: 100%;
+  height: 14px;
+  border-radius: 999px;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
+.compSegRun { background: var(--work); }
+.compSegStations { background: var(--hyrox-accent); }
+.compSegRox { background: #64748b; }
+
+.compositionLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  font-size: 12.5px;
+  color: var(--fg-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.compLegendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.compSwatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex: none;
+}
+
+.targetPanel {
+  margin-top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.targetToolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.targetActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.actionBtn {
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-1);
+  color: var(--fg);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.actionBtn:hover {
+  border-color: var(--accent);
+}
+
+.actionBtn:focus-visible,
+.presetPill:focus-visible,
+.tierChip:focus-visible,
+.previewBtn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.actionBtnGhost {
+  background: var(--surface-2);
+  color: var(--fg-secondary);
+}
+
+.targetSubcontrols {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.presetRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.presetPill {
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-1);
+  color: var(--fg-secondary);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.presetPill.is-active {
+  background: var(--fg);
+  color: var(--surface-1);
+  border-color: var(--fg);
+}
+
+.pctSliderWrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+}
+
+.pctSliderWrap input[type="range"] {
+  width: 150px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  accent-color: var(--accent);
+}
+
+.archetypeDesc {
+  margin: 0;
+  font-size: 13px;
+  color: var(--fg-secondary);
+}
+
+.topGainsBanner {
+  padding: 12px 15px;
+  border-radius: 14px;
+  background: var(--hyrox-accent-soft);
+  border: 1px solid rgba(180, 83, 9, 0.24);
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--fg);
+}
+
+.whatIfBanner {
+  padding: 11px 15px;
+  border-radius: 14px;
+  background: var(--good-bg);
+  border: 1px solid rgba(29, 125, 58, 0.24);
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+}
+
+.gapTableWrap {
+  margin-top: 2px;
+}
+
+.gapTable th,
+.gapTable td {
+  vertical-align: middle;
+  padding: 10px 12px;
+}
+
+.gapCompName {
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.gapSubText {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--muted);
+  margin-top: 1px;
+}
+
+.gapTargetCell {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.gapTargetInput {
+  width: 72px;
+  padding: 5px 7px;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-align: center;
+  border-radius: 8px;
+}
+
+.tierChipGroup {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.tierChip {
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 6px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.tierChip:hover {
+  color: var(--fg);
+  background: var(--surface-1);
+}
+
+.gapDeltaCell {
+  min-width: 150px;
+}
+
+.gapDeltaRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.gapDeltaVal {
+  width: 56px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.gapDeltaVal.is-gain { color: var(--r); }
+.gapDeltaVal.is-fast { color: var(--g); }
+.gapDeltaVal.is-even { color: var(--muted); }
+
+.divergeTrack {
+  position: relative;
+  flex: 1;
+  min-width: 68px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+
+.divergeCenter {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--border-strong);
+}
+
+.divergeFill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 999px;
+}
+
+.divergeFill.is-gain {
+  left: 50%;
+  background: var(--hyrox-accent);
+}
+
+.divergeFill.is-fast {
+  right: 50%;
+  background: var(--g);
+}
+
+.previewBtn {
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--fg-secondary);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.previewBtn[aria-pressed="true"] {
+  background: var(--g);
+  color: #ffffff;
+  border-color: var(--g);
+}
+
+:root[data-theme="dark"] .previewBtn[aria-pressed="true"] {
+  color: #052e16;
+}
+
 @media (max-width: 960px) {
   .bentoGrid {
     grid-template-columns: 1fr;
   }
   .standards-list {
+    grid-template-columns: 1fr;
+  }
+  .predictorControls {
     grid-template-columns: 1fr;
   }
   .footerProductGrid {
@@ -910,6 +1343,9 @@ rect.prep { fill: var(--prep); }
 @media (max-width: 760px) {
   .heroKpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .predKpiGrid {
+    grid-template-columns: 1fr;
   }
   .teGuide {
     grid-template-columns: 1fr;
