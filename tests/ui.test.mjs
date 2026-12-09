@@ -56,7 +56,7 @@ test('UI invariants: aligned 70/80/90% spectrum cut-off axis, %HRR zone column, 
   assert.ok(!appJs.includes('30% &le;'));
   assert.ok(!html.includes('30&ndash;100%'));
   assert.doesNotMatch(html + modelJs, /better fat use|fitter athlete|casual 1\.5/i);
-  assert.match(appJs, /<th>%HRR/);
+  assert.match(appJs, /<th>%HRR<\/th>/);
   assert.match(html, /MDC<sub>95<\/sub>/);
   assert.match(html, /Alex\s+Hutchinson/);
   assert.match(html, /Endure/);
@@ -92,7 +92,11 @@ test('UI invariants: 9th full-width Runs card and unified 2-step Section 3 Race 
 });
 
 test('UI invariants: %HRmax / %HRR reconciliation and Norwegian 4x4 physiology disclosure', () => {
-  assert.match(appJs, /&approx; %HRmax/);
+  assert.match(appJs, /<th>%HRmax<\/th>/);
+  assert.ok(!appJs.includes('Karvonen reserve'));
+  assert.ok(!appJs.includes('For your HR<sub>rest</sub>'));
+  assert.match(appJs, /class="zone-desc"/);
+  assert.match(hyroxCss, /@media \(min-width: 780px\)[\s\S]*#zone-table\s*\{[^}]*table-layout:\s*fixed;/);
   assert.match(appJs, /reconcileHrTarget/);
   assert.match(html, /id="kpi-fxf-sub"/);
   assert.match(html, /class="rpe-details fxf-details"/);
