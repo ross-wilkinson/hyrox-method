@@ -6,15 +6,8 @@
   <title>Training for HYROX: the method</title>
   <link rel="stylesheet" href="styles.css" />
   <link rel="stylesheet" href="hyrox.css" />
-  <style>
-    .rw-portfolio-bar { background: #1d1d1f; padding: 6px 16px; font: 500 13px/20px -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; }
-    .rw-portfolio-bar a { color: #f5f5f7; text-decoration: none; }
-    .rw-portfolio-bar a:hover { text-decoration: underline; }
-    .rw-portfolio-bar a:focus-visible { outline: 2px solid #2997ff; outline-offset: 2px; border-radius: 4px; }
-  </style>
 </head>
 <body>
-  <nav class="rw-portfolio-bar" aria-label="Portfolio"><a href="https://ross-wilkinson.github.io/">&larr; Ross Wilkinson &middot; Portfolio</a></nav>
   <main>
     <header>
       <p class="eyebrow">Applied training</p>
@@ -47,19 +40,13 @@
 
     <section class="panel" aria-labelledby="fxf-heading">
       <p class="eyebrow">2 &middot; One session, done properly</p>
-      <h2 id="fxf-heading">Four by four, two ways</h2>
+      <h2 id="fxf-heading">The Norwegian 4&times;4 (38 min)</h2>
       <p>
-        A VO2max session works in hard efforts of three to five minutes. Four efforts of four minutes is the classic
-        version. It comes from a Norwegian study and sits in the middle of that range. The common mistake is to cut
-        the recovery short. Then the next effort never reaches its target, and the session quietly becomes threshold
-        work. Pick a version below. Its targets come from your own heart rate, so they mean the same thing on any
-        machine.
+        A VO2max session works in hard efforts of three to five minutes. Four efforts of four minutes is the original
+        Norwegian protocol: a 10-minute warm-up at 70% of maximum heart rate, four 4-minute intervals at 90–95% with
+        3-minute active recoveries at 70% between them, and a 3-minute cool-down at 70%. The common mistake is to cut
+        the recovery short, which turns the session into threshold work.
       </p>
-      <fieldset id="session-pick" class="seg">
-        <legend class="sr-only">Session version</legend>
-        <label><input type="radio" name="session" value="norwegian" checked /> Norwegian 4&times;4 (38 min)</label>
-        <label><input type="radio" name="session" value="manual" /> Coaching manual (56 min)</label>
-      </fieldset>
       <div id="fxf"></div>
       <ul id="fxf-legend" class="legend"></ul>
       <p class="note" id="fxf-note"></p>
@@ -69,9 +56,10 @@
       <p class="eyebrow">3 &middot; Station standards board</p>
       <h2 id="standards-heading">Where do your stations sit?</h2>
       <p>
-        A traffic-light board shows where training time actually pays off. Pick your Open division and enter a station
-        split as <code>m:ss</code> (for example <code>4:20</code>) or seconds. Green sits in the fastest 10% of Open
-        finishers, amber is faster than the field median, and red marks a priority station.
+        A tiered standards board shows where training time pays off. Pick your Open division and enter a station split
+        as <code>m:ss</code> (for example <code>4:20</code>) or seconds. <strong>Gold</strong> sits in the top 10%,
+        <strong>Silver</strong> is 10–25%, <strong>Bronze</strong> is 25–50% (the target standard anchored at the field
+        median), and <strong>Priority (Red)</strong> marks stations below Bronze.
       </p>
       <fieldset id="division-pick" class="seg">
         <legend class="sr-only">Division</legend>
@@ -80,9 +68,10 @@
       </fieldset>
       <div class="table-wrap"><table id="standards-board"></table></div>
       <p class="note">
-        <strong>Source.</strong> Cutoffs use Top 10% and median splits from RoxHype&rsquo;s global HYROX Open race
-        dataset (177,264+ Men Open and 100,281+ Women Open finishes). Weights and target heights follow the HYROX
-        2025/26 Singles Rulebook (R1, section 9).
+        <strong>Source.</strong> Gold (Top 10%) and Bronze (50th percentile / median) cutoffs come directly from
+        RoxHype&rsquo;s global HYROX Open race dataset (177,264+ Men Open and 100,281+ Women Open finishes). Silver
+        (Top 25%) is interpolated between them using the standard quartile-to-decile ratio (0.674 / 1.282). Weights and
+        target heights follow the HYROX 2025/26 Singles Rulebook (R1, section 9).
       </p>
     </section>
 
@@ -121,8 +110,21 @@
         <li>The zone boundaries follow textbook relationships. Your own lab or field tests should replace them.</li>
         <li>Maximum heart rate is tested on a run, so the same share of reserve feels a bit harder on a rower or ski erg.</li>
         <li>Wrist heart rate lags at hard transitions and gets noisy when you grip hard. Use a chest strap.</li>
-        <li>Station splits vary with sled carpet friction and race pacing; treat the traffic lights as a training compass, not a lab grade.</li>
+        <li>Station splits vary with sled carpet friction and race pacing; treat the medal tiers as a training compass, not a lab grade.</li>
         <li>This is a teaching page, not medical advice. Get cleared by a doctor before maximal testing if you have any heart, lung or metabolic condition.</li>
+      </ul>
+    </section>
+
+    <section class="panel" aria-labelledby="other-projects-heading">
+      <p class="eyebrow">About &middot; Ross Wilkinson, Ph.D.</p>
+      <h2 id="other-projects-heading">Other projects</h2>
+      <p>Built by Ross Wilkinson. Explore more interactive tools from the <a href="https://ross-wilkinson.github.io/" target="_blank" rel="noreferrer">portfolio</a>:</p>
+      <ul class="other-projects">
+        <li><a href="https://openwearablevalidation.org" target="_blank" rel="noreferrer">Open Wearable Validation<span>Study sizing for wearable accuracy</span></a></li>
+        <li><a href="https://ross-wilkinson.github.io/cadence-lock-investigator/" target="_blank" rel="noreferrer">Cadence-Lock Explorer<span>40 runs comparing wrist HR and cadence</span></a></li>
+        <li><a href="https://ross-wilkinson.github.io/cycling-sim/#/tour" target="_blank" rel="noreferrer">Tour de France Simulator<span>126 stages across 2022–2027 start lists</span></a></li>
+        <li><a href="https://ross-wilkinson.github.io/field-physiology-labs/" target="_blank" rel="noreferrer">Field Physiology Labs<span>Six study-abroad wearable labs</span></a></li>
+        <li><a href="https://ross-wilkinson.github.io/commodity-risk-report/" target="_blank" rel="noreferrer">Commodity Risk Report<span>Empirical tail-risk checks on nine futures</span></a></li>
       </ul>
     </section>
   </main>
