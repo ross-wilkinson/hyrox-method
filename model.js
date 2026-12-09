@@ -94,18 +94,18 @@ export const ZONES = [
     borgAnchor: 'Hard – Very hard',
     cr10: '6–7',
     cr10Anchor: 'Strong – Very strong',
-    aim: 'Clearing lactate faster and lifting the highest steady pace.',
+    aim: 'Raises maximal metabolic steady state (threshold) and lactate clearance.',
   },
   {
     id: 'Z5',
-    name: 'Maximal aerobic',
+    name: 'Severe intensity',
     lo: 0.88,
     hi: 1.0,
     borg: '18–20',
     borgAnchor: 'Very hard – Maximal exertion',
     cr10: '8–10+',
     cr10Anchor: 'Very strong – Extremely strong (max)',
-    aim: 'VO2max and tolerance of hard, acidic efforts.',
+    aim: 'Drives VO2 toward VO2max with heavy anaerobic glycolytic contribution; builds peak cardiac output.',
   },
 ];
 
@@ -234,41 +234,42 @@ export function formatTime(seconds) {
 }
 
 /**
- * Piecewise-linear mapping between a 0..1000 spectrum slider position (left = slower / Priority,
- * right = faster / Gold) and station split seconds. Each tier owns an equal 250-unit band:
- *   0–250:   Priority (maxSec -> bronzeMax)
- *   250–500: Bronze   (bronzeMax -> silverMax)
- *   500–750: Silver   (silverMax -> goldMax)
- *   750–1000: Gold    (goldMax -> minSec)
+ * Proportional piecewise-linear mapping between a 0..1000 spectrum slider position
+ * (left = slower / Priority, right = faster / Gold) and station split seconds.
+ * Band widths match the exact percentile shares:
+ *   0–700   (70%): Priority (30–100%, maxSec -> bronzeMax)
+ *   700–800 (10%): Bronze   (20–30%,  bronzeMax -> silverMax)
+ *   800–900 (10%): Silver   (10–20%,  silverMax -> goldMax)
+ *   900–1000(10%): Gold     (0–10%,   goldMax -> minSec)
  */
 export function sliderPosToSeconds(pos, std) {
   const p = Math.max(0, Math.min(1000, Number(pos)));
-  if (p <= 250) {
-    return Math.round(std.maxSec - (p / 250) * (std.maxSec - std.bronzeMax));
+  if (p <= 700) {
+    return Math.round(std.maxSec - (p / 700) * (std.maxSec - std.bronzeMax));
   }
-  if (p <= 500) {
-    return Math.round(std.bronzeMax - ((p - 250) / 250) * (std.bronzeMax - std.silverMax));
+  if (p <= 800) {
+    return Math.round(std.bronzeMax - ((p - 700) / 100) * (std.bronzeMax - std.silverMax));
   }
-  if (p <= 750) {
-    return Math.round(std.silverMax - ((p - 500) / 250) * (std.silverMax - std.goldMax));
+  if (p <= 900) {
+    return Math.round(std.silverMax - ((p - 800) / 100) * (std.silverMax - std.goldMax));
   }
-  return Math.round(std.goldMax - ((p - 750) / 250) * (std.goldMax - std.minSec));
+  return Math.round(std.goldMax - ((p - 900) / 100) * (std.goldMax - std.minSec));
 }
 
 export function secondsToSliderPos(seconds, std) {
-  if (!Number.isFinite(seconds)) return 250;
+  if (!Number.isFinite(seconds)) return 700;
   if (seconds >= std.maxSec) return 0;
   if (seconds <= std.minSec) return 1000;
   if (seconds > std.bronzeMax) {
-    return Math.round(((std.maxSec - seconds) / (std.maxSec - std.bronzeMax)) * 250);
+    return Math.round(((std.maxSec - seconds) / (std.maxSec - std.bronzeMax)) * 700);
   }
   if (seconds > std.silverMax) {
-    return Math.round(250 + ((std.bronzeMax - seconds) / (std.bronzeMax - std.silverMax)) * 250);
+    return Math.round(700 + ((std.bronzeMax - seconds) / (std.bronzeMax - std.silverMax)) * 100);
   }
   if (seconds > std.goldMax) {
-    return Math.round(500 + ((std.silverMax - seconds) / (std.silverMax - std.goldMax)) * 250);
+    return Math.round(800 + ((std.silverMax - seconds) / (std.silverMax - std.goldMax)) * 100);
   }
-  return Math.round(750 + ((std.goldMax - seconds) / (std.goldMax - std.minSec)) * 250);
+  return Math.round(900 + ((std.goldMax - seconds) / (std.goldMax - std.minSec)) * 100);
 }
 
 /**
