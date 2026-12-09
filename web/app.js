@@ -7,6 +7,8 @@ import {
   hrMaxToReserve,
   parseTimeSeconds,
   readiness,
+  secondsToSliderPos,
+  sliderPosToSeconds,
   stationStandardVerdict,
   zoneBands,
 } from './model.js';
@@ -39,12 +41,28 @@ const READY = {
   red: { icon: '■', label: 'Red' },
 };
 
-// Pre-populate four worked examples across Gold, Silver, Bronze, and Priority so the board reads clearly on first load.
-const userSplits = {
-  skierg: '4:10',
-  'sled-push': '2:40',
-  row: '4:50',
-  'wall-balls': '7:40',
+// Default splits per division so every spectrum slider starts at a realistic, varied position.
+const userSeconds = {
+  'open-men': {
+    skierg: 250,
+    'sled-push': 158,
+    'sled-pull': 268,
+    bbj: 320,
+    row: 280,
+    carry: 112,
+    lunges: 285,
+    'wall-balls': 430,
+  },
+  'open-women': {
+    skierg: 288,
+    'sled-push': 150,
+    'sled-pull': 312,
+    bbj: 390,
+    row: 318,
+    carry: 122,
+    lunges: 280,
+    'wall-balls': 410,
+  },
 };
 
 function anchors() {
@@ -113,53 +131,93 @@ function currentDivision() {
   return document.querySelector('input[name="division"]:checked')?.value || 'open-men';
 }
 
-function buildStandardsBoard() {
-  const rows = STATION_STANDARDS[currentDivision()];
-  $('standards-board').innerHTML = `
-    <thead>
-      <tr>
-        <th>Station</th>
-        <th>Gold (Top 10%)</th>
-        <th>Silver (10–25%)</th>
-        <th>Bronze (25–50%)</th>
-        <th>Priority (&gt;50%)</th>
-        <th>Your split</th>
-        <th>Tier</th>
-      </tr>
-    </thead>
-    <tbody>${rows
-      .map(
-        (s) => `<tr>
-          <th scope="row">${s.name}<br /><span class="muted">${s.spec}</span></th>
-          <td class="num">&le; ${formatTime(s.goldMax)}</td>
-          <td class="num">${formatTime(s.goldMax + 1)}–${formatTime(s.silverMax)}</td>
-          <td class="num">${formatTime(s.silverMax + 1)}–${formatTime(s.bronzeMax)}</td>
-          <td class="num">&gt; ${formatTime(s.bronzeMax)}</td>
-          <td><input aria-label="${s.name} split" data-std="${s.id}" type="text" inputmode="numeric" placeholder="m:ss" value="${userSplits[s.id] ?? ''}" /></td>
-          <td id="std-${s.id}" class="verdict-cell"></td>
-        </tr>`,
-      )
-      .join('')}</tbody>`;
-  renderStandardsVerdicts();
+function updateStationCard(std, sec, source) {
+  const div = currentDivision();
+  if (Number.isFinite(sec) && sec > 0) {
+    userSeconds[div][std.id] = sec;
+  }
+  const slider = document.querySelector(`[data-slider="${std.id}"]`);
+  const input = document.querySelector(`[data-time="${std.id}"]`);
+  const badgeEl = $(`badge-${std.id}`);
+  const gapEl = $(`gap-${std.id}`);
+
+  if (source !== 'slider' && slider && Number.isFinite(sec)) {
+    slider.value = String(secondsToSliderPos(sec, std));
+  }
+  if (source !== 'input' && input && Number.isFinite(sec)) {
+    input.value = formatTime(sec);
+  }
+
+  const v = stationStandardVerdict(sec, std);
+  if (v.status === 'none') {
+    badgeEl.innerHTML = '<span class="muted">Use m:ss</span>';
+    gapEl.textContent = '';
+    return;
+  }
+  const l = TIER_BADGE[v.status];
+  badgeEl.innerHTML = `<span class="pill ${l.cls}"><span aria-hidden="true">${l.icon}</span> ${v.label}</span>`;
+  gapEl.textContent = v.gapToNext > 0 ? `−${Math.round(v.gapToNext)} s to ${v.nextTier}` : 'Top 10% achieved';
 }
 
-function renderStandardsVerdicts() {
-  const rows = STATION_STANDARDS[currentDivision()];
+function buildStandardsBoard() {
+  const div = currentDivision();
+  const rows = STATION_STANDARDS[div];
+  $('standards-board').innerHTML = rows
+    .map((s) => {
+      const sec = userSeconds[div][s.id] ?? s.bronzeMax;
+      const pos = secondsToSliderPos(sec, s);
+      return `
+        <div class="std-card">
+          <div class="std-head">
+            <div class="std-title">${s.name}<span class="std-spec">${s.spec}</span></div>
+            <div class="std-readout">
+              <input class="std-time-input" aria-label="${s.name} split (m:ss)" data-time="${s.id}" type="text" inputmode="numeric" value="${formatTime(sec)}" />
+              <span id="badge-${s.id}"></span>
+              <span id="gap-${s.id}" class="std-gap"></span>
+            </div>
+          </div>
+          <div class="spectrum-wrap">
+            <div class="spectrum-bar" aria-hidden="true">
+              <div class="seg-red"></div>
+              <div class="seg-bronze"></div>
+              <div class="seg-silver"></div>
+              <div class="seg-gold"></div>
+            </div>
+            <input class="spectrum-slider" type="range" min="0" max="1000" step="1" value="${pos}"
+              data-slider="${s.id}" aria-label="${s.name} tier spectrum slider" />
+            <div class="spectrum-labels">
+              <div class="lbl-red"><strong>Priority · 30–100%</strong>&gt; ${formatTime(s.bronzeMax)}</div>
+              <div class="lbl-bronze"><strong>Bronze · 20–30%</strong>${formatTime(s.silverMax + 1)}–${formatTime(s.bronzeMax)}</div>
+              <div class="lbl-silver"><strong>Silver · 10–20%</strong>${formatTime(s.goldMax + 1)}–${formatTime(s.silverMax)}</div>
+              <div class="lbl-gold"><strong>Gold · 0–10%</strong>&le; ${formatTime(s.goldMax)}</div>
+            </div>
+          </div>
+        </div>`;
+    })
+    .join('');
+
   for (const s of rows) {
-    const input = document.querySelector(`[data-std="${s.id}"]`);
-    const raw = input ? input.value : '';
-    userSplits[s.id] = raw;
-    const sec = parseTimeSeconds(raw);
-    const v = stationStandardVerdict(sec, s);
-    const cell = $(`std-${s.id}`);
-    if (!cell) continue;
-    if (v.status === 'none') {
-      cell.innerHTML = raw.trim() ? '<span class="muted">Use m:ss or seconds</span>' : '—';
-      continue;
-    }
-    const l = TIER_BADGE[v.status];
-    const gap = v.gapToNext > 0 ? ` <span class="muted">+${Math.round(v.gapToNext)} s to ${v.nextTier}</span>` : '';
-    cell.innerHTML = `<span class="pill ${l.cls}"><span aria-hidden="true">${l.icon}</span> ${v.label}</span>${gap}`;
+    updateStationCard(s, userSeconds[div][s.id] ?? s.bronzeMax, 'init');
+  }
+}
+
+function handleStandardsInput(e) {
+  const div = currentDivision();
+  const rows = STATION_STANDARDS[div];
+  const sliderId = e.target.getAttribute('data-slider');
+  if (sliderId) {
+    const std = rows.find((r) => r.id === sliderId);
+    if (!std) return;
+    const sec = sliderPosToSeconds(Number(e.target.value), std);
+    updateStationCard(std, sec, 'slider');
+    return;
+  }
+  const timeId = e.target.getAttribute('data-time');
+  if (timeId) {
+    const std = rows.find((r) => r.id === timeId);
+    if (!std) return;
+    const sec = parseTimeSeconds(e.target.value);
+    updateStationCard(std, sec, 'input');
   }
 }
 
@@ -208,7 +266,7 @@ buildStandardsBoard();
 buildBoard();
 $('zone-form').addEventListener('input', renderAll);
 $('division-pick').addEventListener('change', buildStandardsBoard);
-$('standards-board').addEventListener('input', renderStandardsVerdicts);
+$('standards-board').addEventListener('input', handleStandardsInput);
 $('ready-form').addEventListener('input', renderReadiness);
 $('board').addEventListener('input', renderBoard);
 renderAll();

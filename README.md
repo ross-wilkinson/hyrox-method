@@ -17,7 +17,8 @@ No athlete data, no gym details and no manual text beyond the rules themselves.
   warm-up at 70% HRmax, 4 × 4 min at 90–95% HRmax separated by 3-min active resting periods at 70%
   HRmax, and a 3-min cool-down at 70% HRmax = 38 min total; 3 d/wk for 8 wk, VO2max +7.2%).
 - Station order, distances, weights, and reps match the HYROX 2025/26 Singles Rulebook R1, section 9.
-- Station medal standards: Gold (Top 10%) and Bronze (25–50%, anchored at the field median) come
-  directly from RoxHype's global Open race-result aggregates (177,264+ Men Open and 100,281+ Women
-  Open finishes). Silver (10–25%) is interpolated between them using the standard quartile-to-decile
-  ratio (0.674 / 1.282). Priority (Red) marks splits slower than the field median.
+- Station medal standards: Gold (0–10%) and field-median anchors come directly from RoxHype's
+  global Open race-result aggregates (177,264+ Men Open and 100,281+ Women Open finishes). Silver
+  (10–20%) and Bronze (20–30%) cutoffs are interpolated between Top 10% and median using standard
+  normal quantile ratios. Priority (Red) marks 30–100% splits. Each station renders as an
+  interactive four-tier spectrum slider synced with an editable `m:ss` split input.

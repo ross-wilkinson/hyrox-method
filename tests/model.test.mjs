@@ -10,6 +10,8 @@ import {
   karvonen,
   parseTimeSeconds,
   readiness,
+  secondsToSliderPos,
+  sliderPosToSeconds,
   stationStandardVerdict,
   zoneBands,
 } from '../web/model.js';
@@ -65,18 +67,27 @@ test('station time parser and formatter handle m:ss and raw seconds', () => {
   assert.equal(formatTime(101), '1:41');
 });
 
-test('Gold / Silver / Bronze / Priority station standards cover all 8 stations in both Open divisions', () => {
+test('Gold (0–10%) / Silver (10–20%) / Bronze (20–30%) / Priority (30–100%) standards and spectrum slider mapping', () => {
   for (const div of ['open-men', 'open-women']) {
     const list = STATION_STANDARDS[div];
     assert.equal(list.length, 8);
     for (const s of list) {
-      assert.ok(s.goldMax < s.silverMax && s.silverMax < s.bronzeMax);
+      assert.ok(s.minSec < s.goldMax && s.goldMax < s.silverMax && s.silverMax < s.bronzeMax && s.bronzeMax < s.maxSec);
       assert.equal(stationStandardVerdict(s.goldMax, s).status, 'gold');
       assert.equal(stationStandardVerdict(s.goldMax + 1, s).status, 'silver');
       assert.equal(stationStandardVerdict(s.silverMax, s).status, 'silver');
       assert.equal(stationStandardVerdict(s.silverMax + 1, s).status, 'bronze');
       assert.equal(stationStandardVerdict(s.bronzeMax, s).status, 'bronze');
       assert.equal(stationStandardVerdict(s.bronzeMax + 1, s).status, 'red');
+      // Verify spectrum slider anchor boundaries at 0, 250, 500, 750, 1000
+      assert.equal(sliderPosToSeconds(0, s), s.maxSec);
+      assert.equal(sliderPosToSeconds(250, s), s.bronzeMax);
+      assert.equal(sliderPosToSeconds(500, s), s.silverMax);
+      assert.equal(sliderPosToSeconds(750, s), s.goldMax);
+      assert.equal(sliderPosToSeconds(1000, s), s.minSec);
+      assert.equal(secondsToSliderPos(s.bronzeMax, s), 250);
+      assert.equal(secondsToSliderPos(s.silverMax, s), 500);
+      assert.equal(secondsToSliderPos(s.goldMax, s), 750);
     }
   }
 });
