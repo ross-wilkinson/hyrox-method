@@ -1,4 +1,18 @@
-import { NORWEGIAN_4X4, VO2_GATE, VO2_SESSION, changeVerdict, estimateHrMax, hrMaxToReserve, karvonen, readiness, zoneBands } from './model.js';
+import {
+  NORWEGIAN_4X4,
+  STATION_STANDARDS,
+  VO2_GATE,
+  VO2_SESSION,
+  changeVerdict,
+  estimateHrMax,
+  formatTime,
+  hrMaxToReserve,
+  karvonen,
+  parseTimeSeconds,
+  readiness,
+  stationStandardVerdict,
+  zoneBands,
+} from './model.js';
 
 const $ = (id) => document.getElementById(id);
 const num = (id) => {
@@ -15,10 +29,23 @@ const LIGHT = {
   worse: { icon: '▼', label: 'Real decline', cls: 'red' },
   none: { icon: '', label: '—', cls: '' },
 };
+const STD_LIGHT = {
+  green: { icon: '●', cls: 'green' },
+  amber: { icon: '◆', cls: 'amber' },
+  red: { icon: '■', cls: 'red' },
+  none: { icon: '', cls: '' },
+};
 const READY = {
   green: { icon: '●', label: 'Green' },
   amber: { icon: '◆', label: 'Amber' },
   red: { icon: '■', label: 'Red' },
+};
+
+// Keep user-entered splits when switching between Men Open and Women Open.
+const userSplits = {
+  skierg: '4:10',
+  'sled-push': '2:45',
+  'wall-balls': '7:40',
 };
 
 function anchors() {
@@ -75,7 +102,7 @@ function renderSession(a) {
     .map((m) => `<text class="tick" x="${L + m * scale}" y="${top + barH + 20}" text-anchor="${m === 0 ? 'start' : m === total ? 'end' : 'middle'}">${m} min</text>`)
     .join('');
   const aria = norwegian
-    ? `${total}-minute session: 10-minute warm-up, four 4-minute efforts at 90 to 95% of maximum heart rate with 3 minutes of active recovery between them, then a 10-minute cool-down`
+    ? `${total}-minute session: 10-minute warm-up at 70% of maximum heart rate, four 4-minute efforts at 90 to 95% of maximum heart rate with 3 minutes of active recovery at 70% between them, then a 3-minute cool-down at 70%`
     : `${total}-minute session: 10-minute warm-up, 4 minutes of strides, four 4-minute Zone 5 efforts each followed by 4 minutes in Zone 1, then a 10-minute cool-down`;
   $('fxf').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${aria}">${blocks}${ticks}</svg>`;
   if (norwegian) {
@@ -83,15 +110,67 @@ function renderSession(a) {
     const where = lo >= 0.88 ? 'inside Zone 5' : 'just below Zone 5';
     $('fxf-legend').innerHTML = `
       <li><span class="sw work"></span>Effort: 4 min at 90–95% of max, ${ofMax([0.9, 0.95])} bpm</li>
-      <li><span class="sw easy"></span>Active recovery: 3 min at 70% of max, about ${ofMax([0.7, 0.7])} bpm. Cool-down in Zone 1</li>
-      <li><span class="sw prep"></span>Warm-up: no heart-rate target</li>`;
-    $('fxf-note').innerHTML = `<strong>Where it comes from.</strong> In a Norwegian study, 40 moderately trained men ran this session three times a week for eight weeks. Their VO2max rose 7.2%, more than with steady running of the same total work (Helgerud and colleagues, 2007). The study set targets as a share of maximum heart rate. For you, 90–95% of max is ${Math.round(lo * 100)}–${pct(hi)} of your reserve, so the low end sits ${where}.`;
+      <li><span class="sw easy"></span>Active recovery &amp; cool-down: 3 min at 70% of max, about ${ofMax([0.7, 0.7])} bpm</li>
+      <li><span class="sw prep"></span>Warm-up: 10 min at 70% of max, about ${ofMax([0.7, 0.7])} bpm</li>`;
+    $('fxf-note').innerHTML = `<strong>Where it comes from.</strong> In Helgerud and colleagues (<em>Med Sci Sports Exerc</em>, 2007), 40 moderately trained men ran this exact 38-minute session (10 min warm-up, 4 × 4 min with 3 × 3 min active breaks, and a 3 min cool-down) three times a week for eight weeks. Their VO2max rose 7.2%, more than with steady running of the same total work. For you, 90–95% of max is ${Math.round(lo * 100)}–${pct(hi)} of your reserve, so the low end sits ${where}.`;
   } else {
     $('fxf-legend').innerHTML = `
       <li><span class="sw work"></span>Effort: 4 min in Zone 5, ${range('Z5')} bpm</li>
       <li><span class="sw easy"></span>Recovery and cool-down: Zone 1, ${range('Z1')} bpm</li>
       <li><span class="sw prep"></span>Warm-up and strides: no heart-rate target</li>`;
     $('fxf-note').innerHTML = `<strong>The quality gate.</strong> Stop the set if heart rate fails to reach ${bpm(karvonen(a.hrRest, a.hrMax, VO2_GATE.fraction))} bpm (88% of reserve) within ${VO2_GATE.withinSeconds} seconds on two efforts in a row.`;
+  }
+}
+
+function currentDivision() {
+  return document.querySelector('input[name="division"]:checked')?.value || 'open-men';
+}
+
+function buildStandardsBoard() {
+  const rows = STATION_STANDARDS[currentDivision()];
+  $('standards-board').innerHTML = `
+    <thead>
+      <tr>
+        <th>Station</th>
+        <th>Green (Top 10%)</th>
+        <th>Amber (Top 50%)</th>
+        <th>Red (Priority)</th>
+        <th>Your split</th>
+        <th>Standing</th>
+      </tr>
+    </thead>
+    <tbody>${rows
+      .map(
+        (s) => `<tr>
+          <th scope="row">${s.name}<br /><span class="muted">${s.spec}</span></th>
+          <td class="num">&le; ${formatTime(s.greenMax)}</td>
+          <td class="num">${formatTime(s.greenMax + 1)}–${formatTime(s.amberMax)}</td>
+          <td class="num">&gt; ${formatTime(s.amberMax)}</td>
+          <td><input aria-label="${s.name} split" data-std="${s.id}" type="text" inputmode="numeric" placeholder="m:ss" value="${userSplits[s.id] ?? ''}" /></td>
+          <td id="std-${s.id}" class="verdict-cell"></td>
+        </tr>`,
+      )
+      .join('')}</tbody>`;
+  renderStandardsVerdicts();
+}
+
+function renderStandardsVerdicts() {
+  const rows = STATION_STANDARDS[currentDivision()];
+  for (const s of rows) {
+    const input = document.querySelector(`[data-std="${s.id}"]`);
+    const raw = input ? input.value : '';
+    userSplits[s.id] = raw;
+    const sec = parseTimeSeconds(raw);
+    const v = stationStandardVerdict(sec, s);
+    const cell = $(`std-${s.id}`);
+    if (!cell) continue;
+    if (v.status === 'none') {
+      cell.innerHTML = raw.trim() ? '<span class="muted">Use m:ss or seconds</span>' : '—';
+      continue;
+    }
+    const l = STD_LIGHT[v.status];
+    const gap = v.gapToNext > 0 ? ` <span class="muted">+${Math.round(v.gapToNext)} s to ${v.nextTier}</span>` : '';
+    cell.innerHTML = `<span class="pill ${l.cls}"><span aria-hidden="true">${l.icon}</span> ${v.label}</span>${gap}`;
   }
 }
 
@@ -137,9 +216,12 @@ function renderAll() {
   renderSession(a);
 }
 
+buildStandardsBoard();
 buildBoard();
 $('zone-form').addEventListener('input', renderAll);
 $('session-pick').addEventListener('change', renderAll);
+$('division-pick').addEventListener('change', buildStandardsBoard);
+$('standards-board').addEventListener('input', renderStandardsVerdicts);
 $('ready-form').addEventListener('input', renderReadiness);
 $('board').addEventListener('input', renderBoard);
 renderAll();

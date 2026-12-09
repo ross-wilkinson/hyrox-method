@@ -22,7 +22,7 @@
       <p class="lede">
         A HYROX race is eight kilometers of running broken up by eight work stations. Most people train for it by
         getting tired. I coach it the other way around. Every session names the adaptation it is for, the dose that
-        produces it, and the evidence that it worked. Here are three tools from that method.
+        produces it, and the evidence that it worked. Here are four tools from that method.
       </p>
     </header>
 
@@ -57,16 +57,37 @@
       </p>
       <fieldset id="session-pick" class="seg">
         <legend class="sr-only">Session version</legend>
-        <label><input type="radio" name="session" value="norwegian" checked /> Norwegian 4&times;4</label>
-        <label><input type="radio" name="session" value="manual" /> Coaching manual</label>
+        <label><input type="radio" name="session" value="norwegian" checked /> Norwegian 4&times;4 (38 min)</label>
+        <label><input type="radio" name="session" value="manual" /> Coaching manual (56 min)</label>
       </fieldset>
       <div id="fxf"></div>
       <ul id="fxf-legend" class="legend"></ul>
       <p class="note" id="fxf-note"></p>
     </section>
 
+    <section class="panel" aria-labelledby="standards-heading">
+      <p class="eyebrow">3 &middot; Station standards board</p>
+      <h2 id="standards-heading">Where do your stations sit?</h2>
+      <p>
+        A traffic-light board shows where training time actually pays off. Pick your Open division and enter a station
+        split as <code>m:ss</code> (for example <code>4:20</code>) or seconds. Green sits in the fastest 10% of Open
+        finishers, amber is faster than the field median, and red marks a priority station.
+      </p>
+      <fieldset id="division-pick" class="seg">
+        <legend class="sr-only">Division</legend>
+        <label><input type="radio" name="division" value="open-men" checked /> Men Open</label>
+        <label><input type="radio" name="division" value="open-women" /> Women Open</label>
+      </fieldset>
+      <div class="table-wrap"><table id="standards-board"></table></div>
+      <p class="note">
+        <strong>Source.</strong> Cutoffs use Top 10% and median splits from RoxHype&rsquo;s global HYROX Open race
+        dataset (177,264+ Men Open and 100,281+ Women Open finishes). Weights and target heights follow the HYROX
+        2025/26 Singles Rulebook (R1, section 9).
+      </p>
+    </section>
+
     <section class="panel" aria-labelledby="ready-heading">
-      <p class="eyebrow">3a &middot; Should you train hard today?</p>
+      <p class="eyebrow">4a &middot; Should you train hard today?</p>
       <h2 id="ready-heading">The readiness gate</h2>
       <p>
         Before any hard session, compare this week with your own normal, never with someone else&rsquo;s. One bad
@@ -84,7 +105,7 @@
     </section>
 
     <section class="panel" aria-labelledby="real-heading">
-      <p class="eyebrow">3b &middot; Did you actually get better?</p>
+      <p class="eyebrow">4b &middot; Did you actually get better?</p>
       <h2 id="real-heading">Is the change real?</h2>
       <p>
         Every test has noise. Run the same test twice a few days apart and the gap between the two is your typical
@@ -100,6 +121,7 @@
         <li>The zone boundaries follow textbook relationships. Your own lab or field tests should replace them.</li>
         <li>Maximum heart rate is tested on a run, so the same share of reserve feels a bit harder on a rower or ski erg.</li>
         <li>Wrist heart rate lags at hard transitions and gets noisy when you grip hard. Use a chest strap.</li>
+        <li>Station splits vary with sled carpet friction and race pacing; treat the traffic lights as a training compass, not a lab grade.</li>
         <li>This is a teaching page, not medical advice. Get cleared by a doctor before maximal testing if you have any heart, lung or metabolic condition.</li>
       </ul>
     </section>
