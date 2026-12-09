@@ -156,6 +156,36 @@ export function hrMaxToReserve(hrRest, hrMax, fraction) {
 }
 
 /**
+ * Reconcile a %HRmax prescription window (e.g. Helgerud 4x4 work 0.90–0.95 or recovery 0.70)
+ * against the athlete's Karvonen %HRR span and zone bands so Sections 1 & 2 stay mathematically consistent.
+ */
+export function reconcileHrTarget({ hrRest, hrMax, hrMaxLo, hrMaxHi = hrMaxLo, bands = null }) {
+  const loBpm = hrMaxLo * hrMax;
+  const hiBpm = hrMaxHi * hrMax;
+  const hrrLo = hrMaxToReserve(hrRest, hrMax, hrMaxLo);
+  const hrrHi = hrMaxToReserve(hrRest, hrMax, hrMaxHi);
+  const activeBands = bands || zoneBands(hrRest, hrMax);
+
+  const matching = activeBands.filter((z, idx) => {
+    const isLast = idx === activeBands.length - 1;
+    const loMatch = hiBpm >= z.loBpm - 0.5;
+    const hiMatch = isLast ? loBpm <= z.hiBpm + 0.5 : loBpm < z.hiBpm - 0.5;
+    return loMatch && hiMatch;
+  });
+
+  let zoneLabel = 'Zone 5';
+  if (matching.length === 1) {
+    zoneLabel = `Zone ${matching[0].id.slice(1)}`;
+  } else if (matching.length > 1) {
+    zoneLabel = `Zones ${matching[0].id.slice(1)}–${matching[matching.length - 1].id.slice(1)}`;
+  } else if (hiBpm < activeBands[0].loBpm) {
+    zoneLabel = 'Below Zone 1';
+  }
+
+  return { loBpm, hiBpm, hrrLo, hrrHi, zoneLabel };
+}
+
+/**
  * Standard normal quantile ratios relative to z_10 = Φ⁻¹(0.90) = 1.2816:
  * - p20 (Silver cutoff, 10–20%): Φ⁻¹(0.80) / Φ⁻¹(0.90) = 0.8416 / 1.2816 = 0.6567
  * - p30 (Bronze cutoff, 20–30%): Φ⁻¹(0.70) / Φ⁻¹(0.90) = 0.5244 / 1.2816 = 0.4092
