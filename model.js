@@ -2,13 +2,111 @@
 // (v1.4), Helgerud et al. (2007), and published HYROX race-split aggregates; sources are noted
 // so each number can be traced.
 
-/** Zone table (manual §3): %HRR band, Borg 6-20, RPE 1-10 and the adaptation each zone owns. */
+/**
+ * Canonical Borg psychophysical scale definitions (Borg, 1998: Borg's Perceived Exertion and Pain Scales).
+ * - Borg 6–20 RPE: linear interval scale anchored at 6 ("No exertion at all") to 20 ("Maximal exertion").
+ * - Borg CR10: category-ratio (positively accelerating) scale anchored at 0 ("Nothing at all") to
+ *   10 ("Extremely strong — almost max") with an open upper anchor "•" ("Absolute maximum").
+ *   Because CR10 is ratio-scaled, it does NOT map linearly onto 6–20 (CR10 5 = "Strong / heavy").
+ */
+export const BORG_SCALES = {
+  rpe620: {
+    name: 'Borg 6–20 RPE',
+    kind: 'Linear interval scale',
+    lowAnchor: '6 = No exertion at all',
+    highAnchor: '20 = Maximal exertion',
+    anchors: [
+      ['6', 'No exertion at all'],
+      ['7.5', 'Extremely light'],
+      ['9', 'Very light'],
+      ['11', 'Light'],
+      ['13', 'Somewhat hard'],
+      ['15', 'Hard (heavy)'],
+      ['17', 'Very hard'],
+      ['19', 'Extremely hard'],
+      ['20', 'Maximal exertion'],
+    ],
+  },
+  cr10: {
+    name: 'Borg CR10 (0–10+)',
+    kind: 'Category-ratio scale',
+    lowAnchor: '0 = Nothing at all',
+    highAnchor: '10 = Extremely strong (almost max) · • = Absolute max',
+    anchors: [
+      ['0', 'Nothing at all'],
+      ['0.5', 'Extremely weak (just noticeable)'],
+      ['1', 'Very weak'],
+      ['2', 'Weak (light)'],
+      ['3', 'Moderate'],
+      ['4', 'Somewhat strong'],
+      ['5', 'Strong (heavy)'],
+      ['7', 'Very strong'],
+      ['10', 'Extremely strong (almost max)'],
+      ['•', 'Absolute maximum'],
+    ],
+  },
+};
+
+/**
+ * Zone table (manual §3) with proper Borg 6–20 (linear) and Borg CR10 (category-ratio) verbal anchors.
+ * Every rating is paired with its Borg anchor words—never a bare number.
+ */
 export const ZONES = [
-  { id: 'Z1', name: 'Regeneration', lo: 0.3, hi: 0.45, borg: '9–11', rpe: '2–3', aim: 'Blood flow and recovery. Easy movement with no stress.' },
-  { id: 'Z2', name: 'Aerobic base', lo: 0.45, hi: 0.6, borg: '12–13', rpe: '4–5', aim: 'More mitochondria and capillaries, better fat use, bigger stroke volume.' },
-  { id: 'Z3', name: 'Aerobic power', lo: 0.6, hi: 0.75, borg: '14–15', rpe: '6–7', aim: 'Faster running at the same effort, and economy under load.' },
-  { id: 'Z4', name: 'Threshold', lo: 0.75, hi: 0.88, borg: '16–17', rpe: '8–9', aim: 'Clearing lactate faster and lifting the highest steady pace.' },
-  { id: 'Z5', name: 'Maximal aerobic', lo: 0.88, hi: 1.0, borg: '18–20', rpe: '10', aim: 'VO2max and tolerance of hard, acidic efforts.' },
+  {
+    id: 'Z1',
+    name: 'Regeneration',
+    lo: 0.3,
+    hi: 0.45,
+    borg: '9–11',
+    borgAnchor: 'Very light – Light',
+    cr10: '1–2',
+    cr10Anchor: 'Very weak – Weak (light)',
+    aim: 'Blood flow and recovery. Easy movement with no stress.',
+  },
+  {
+    id: 'Z2',
+    name: 'Aerobic base',
+    lo: 0.45,
+    hi: 0.6,
+    borg: '12–13',
+    borgAnchor: 'Light – Somewhat hard',
+    cr10: '2–3',
+    cr10Anchor: 'Weak – Moderate',
+    aim: 'More mitochondria and capillaries, better fat use, bigger stroke volume.',
+  },
+  {
+    id: 'Z3',
+    name: 'Aerobic power',
+    lo: 0.6,
+    hi: 0.75,
+    borg: '14–15',
+    borgAnchor: 'Somewhat hard – Hard (heavy)',
+    cr10: '4–5',
+    cr10Anchor: 'Somewhat strong – Strong (heavy)',
+    aim: 'Faster running at the same effort, and economy under load.',
+  },
+  {
+    id: 'Z4',
+    name: 'Threshold',
+    lo: 0.75,
+    hi: 0.88,
+    borg: '16–17',
+    borgAnchor: 'Hard – Very hard',
+    cr10: '6–7',
+    cr10Anchor: 'Strong – Very strong',
+    aim: 'Clearing lactate faster and lifting the highest steady pace.',
+  },
+  {
+    id: 'Z5',
+    name: 'Maximal aerobic',
+    lo: 0.88,
+    hi: 1.0,
+    borg: '18–20',
+    borgAnchor: 'Very hard – Maximal exertion',
+    cr10: '8–10+',
+    cr10Anchor: 'Very strong – Extremely strong (max)',
+    aim: 'VO2max and tolerance of hard, acidic efforts.',
+  },
 ];
 
 /** Interim HRmax when a field test isn't possible yet (manual §2.3). Always flagged provisional. */

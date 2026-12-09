@@ -76,6 +76,17 @@ rect.rest { fill: var(--rest); }
 .other-projects a { display: block; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; color: var(--fg); text-decoration: none; font-size: 14px; font-weight: 600; }
 .other-projects a span { display: block; font-size: 12px; font-weight: 400; color: var(--muted); margin-top: 2px; }
 .other-projects a:hover { border-color: var(--accent); color: var(--accent); }
+
+/* Borg 6–20 & CR10 anchor reference */
+.rpe-guide { margin-top: 14px; }
+.rpe-details { margin-top: 10px; border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; background: var(--bg); }
+.rpe-details summary { cursor: pointer; font-size: 14px; font-weight: 600; color: var(--fg); }
+.rpe-anchor-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 12px; }
+.rpe-card h3 { margin: 0 0 4px; font-size: 15px; }
+.rpe-ends { margin: 0 0 10px; font-size: 12px; color: var(--muted); }
+.rpe-list { margin: 0; display: grid; grid-template-columns: 44px 1fr; gap: 4px 10px; font-size: 13px; }
+.rpe-list dt { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--fg); }
+.rpe-list dd { margin: 0; color: var(--muted); }
 .verdict-cell { white-space: nowrap; }
 rect.prep { fill: var(--rest); }
 .sw.prep { background: var(--rest); }
