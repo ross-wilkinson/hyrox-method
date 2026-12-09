@@ -926,7 +926,158 @@ rect.prep { fill: var(--prep); }
   text-overflow: ellipsis;
 }
 
-/* Section 3b: Race Time Predictor & Competitor Gap */
+/* Section 2 expandable physiology guide */
+.fxf-details {
+  margin-top: 14px;
+}
+
+.fxfScienceGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.fxfScienceBlock {
+  padding: 13px 15px;
+  border-radius: 12px;
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+}
+
+.fxfScienceBlock h3 {
+  margin: 0 0 6px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--fg);
+}
+
+.fxfScienceBlock p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--fg-secondary);
+}
+
+/* Unified 2-step Race Splits & Predictor */
+.stepFlowSub {
+  margin: 4px 0 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.unifiedScoreboard {
+  margin-top: 12px;
+  padding: 16px 18px;
+  border-radius: 18px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.stepTabWrap {
+  margin: 16px 0;
+}
+
+.stepTabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.stepTab {
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  padding: 9px 14px;
+  border-radius: 10px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.stepTab:hover {
+  color: var(--fg);
+}
+
+.stepTab[aria-selected="true"] {
+  background: var(--surface-1);
+  color: var(--fg);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.10);
+}
+
+.stepTab:focus-visible,
+.stepJumpBtn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.stepPanel[hidden] {
+  display: none;
+}
+
+.splitsBarHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-bottom: 2px;
+}
+
+.splitsLead {
+  margin: 0;
+}
+
+.stepFooterAction {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.stepFooterStart {
+  justify-content: flex-start;
+}
+
+.stepJumpBtn {
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  padding: 9px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--fg);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.stepJumpBtn:hover {
+  border-color: var(--accent);
+}
+
+.stepJumpPrimary {
+  background: var(--fg);
+  color: var(--surface-1);
+  border-color: var(--fg);
+}
+
+.stepJumpPrimary:hover {
+  opacity: 0.9;
+}
+
+/* Section 3b controls & tables inside Step 1 & Step 2 */
 .predictorControls {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1347,7 +1498,11 @@ rect.prep { fill: var(--prep); }
   .predKpiGrid {
     grid-template-columns: 1fr;
   }
+  .fxfScienceGrid,
   .teGuide {
+    grid-template-columns: 1fr;
+  }
+  .stepTabs {
     grid-template-columns: 1fr;
   }
 }

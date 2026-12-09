@@ -74,13 +74,30 @@ test('UI invariants: aligned 70/80/90% spectrum cut-off axis, %HRR zone column, 
   assert.match(hyroxCss, /\.cutoff-gold-lbl\s*\{[^}]*right:\s*0;/);
 });
 
-test('UI invariants: 9th full-width Runs card and Section 3b Race Predictor & Gap Analyzer', () => {
-  assert.match(html, /href="#predictor"/);
-  assert.match(html, /id="predictor"/);
+test('UI invariants: 9th full-width Runs card and unified 2-step Section 3 Race Splits & Predictor', () => {
+  assert.match(html, /href="#standards">Race &amp; Stations<\/a>/);
+  assert.ok(!html.includes('href="#predictor"'));
+  assert.match(html, /class="unifiedScoreboard"/);
+  assert.match(html, /role="tablist"/);
+  assert.match(html, /id="tab-splits"[^>]*role="tab"/);
+  assert.match(html, /id="tab-gains"[^>]*role="tab"/);
+  assert.match(html, /id="panel-splits"[^>]*role="tabpanel"/);
+  assert.match(html, /id="panel-gains"[^>]*role="tabpanel"/);
   assert.match(html, /id="roxzone-input"/);
   assert.match(html, /id="btn-clone-self"/);
   assert.match(html, /id="gap-board"/);
   assert.match(appJs, /std-card-full/);
   assert.match(appJs, /runs-total-pill/);
   assert.match(hyroxCss, /\.std-card-full\s*\{[^}]*grid-column:\s*1 \/ -1;/);
+});
+
+test('UI invariants: %HRmax / %HRR reconciliation and Norwegian 4x4 physiology disclosure', () => {
+  assert.match(appJs, /&approx; %HRmax/);
+  assert.match(appJs, /reconcileHrTarget/);
+  assert.match(html, /id="kpi-fxf-sub"/);
+  assert.match(html, /class="rpe-details fxf-details"/);
+  assert.match(html, /Why is the Norwegian 4&times;4 so effective/);
+  assert.match(html, /30 s on \/ 30 s off/);
+  assert.match(html, /rowing ergometer/);
+  assert.match(html, /stroke volume/);
 });

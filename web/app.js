@@ -17,6 +17,7 @@ import {
   parseTimeSeconds,
   predictHyroxRace,
   readiness,
+  reconcileHrTarget,
   secondsToSliderPos,
   sliderPosToSeconds,
   splitAtPercentile,
@@ -147,13 +148,15 @@ function anchors() {
   return { hrRest, hrMax, estimated: measuredMax === null, threshold: validThreshold };
 }
 
-function updateHeroHrKpis(a) {
+function updateHeroHrKpis(a, bands) {
   const reserve = Math.max(0, Math.round(a.hrMax - a.hrRest));
+  const work = reconcileHrTarget({ hrRest: a.hrRest, hrMax: a.hrMax, hrMaxLo: 0.9, hrMaxHi: 0.95, bands });
   $('kpi-hrmax').textContent = `${reserve} bpm`;
   $('kpi-hrmax-sub').textContent = a.estimated
     ? `HRmax ${bpm(a.hrMax)} est. − HRrest ${bpm(a.hrRest)}`
     : `HRmax ${bpm(a.hrMax)} tested − HRrest ${bpm(a.hrRest)}`;
-  $('kpi-fxf').textContent = `${bpm(0.9 * a.hrMax)}–${bpm(0.95 * a.hrMax)} bpm`;
+  $('kpi-fxf').textContent = `${bpm(work.loBpm)}–${bpm(work.hiBpm)} bpm`;
+  $('kpi-fxf-sub').textContent = `90–95% HRmax · ${Math.round(work.hrrLo * 100)}–${Math.round(work.hrrHi * 100)}% HRR (${work.zoneLabel})`;
 }
 
 function updateHeroStationKpi() {
@@ -165,13 +168,12 @@ function updateHeroStationKpi() {
     const v = stationStandardVerdict(sec, std);
     if (v.status in counts) counts[v.status] += 1;
   }
-  $('kpi-stations').textContent = div === 'open-men' ? 'Men Open' : 'Women Open';
+  $('kpi-stations').textContent = div === 'open-men' ? 'Open Men' : 'Open Women';
   $('kpi-stations-sub').textContent = `${counts.gold} Gold · ${counts.silver} Silver · ${counts.bronze} Bronze · ${counts.red} Priority`;
 }
 
-function renderZones(a) {
+function renderZones(a, bands) {
   const reserve = a.hrMax - a.hrRest;
-  const bands = zoneBands(a.hrRest, a.hrMax, a.threshold);
   $('zone-note').textContent = [
     a.estimated
       ? `HRrest ${bpm(a.hrRest)} bpm; HRmax estimated as 208 − 0.7 × age = ${bpm(a.hrMax)} bpm (reserve ${bpm(reserve)} bpm). Treat these zones as provisional until you test HRmax.`
@@ -183,6 +185,7 @@ function renderZones(a) {
       <tr>
         <th>Zone</th>
         <th>%HRR<br /><span class="muted">Karvonen reserve</span></th>
+        <th>&approx; %HRmax<br /><span class="muted">For your HR<sub>rest</sub></span></th>
         <th>Heart rate</th>
         <th>Borg 6–20 RPE<br /><span class="muted">Linear · 6 (None) – 20 (Max)</span></th>
         <th>Borg CR10<br /><span class="muted">Ratio · 0 (Nothing) – 10+ (Max)</span></th>
@@ -193,9 +196,12 @@ function renderZones(a) {
       .map((z) => {
         const loPct = Math.round(((z.loBpm - a.hrRest) / reserve) * 100);
         const hiPct = Math.round(((z.hiBpm - a.hrRest) / reserve) * 100);
+        const loMaxPct = Math.round((z.loBpm / a.hrMax) * 100);
+        const hiMaxPct = Math.round((z.hiBpm / a.hrMax) * 100);
         return `<tr>
           <th scope="row"><span class="zoneTag"><span class="zoneDot ${z.id.toLowerCase()}" aria-hidden="true"></span><span>${z.id} <span class="muted">${z.name}</span></span></span></th>
           <td class="num"><strong>${loPct}–${hiPct}%</strong></td>
+          <td class="num">${loMaxPct}–${hiMaxPct}%</td>
           <td class="num">${bpm(z.loBpm)}–${bpm(z.hiBpm)} bpm</td>
           <td><strong class="num">${z.borg}</strong><br /><span class="muted">${z.borgAnchor}</span></td>
           <td><strong class="num">${z.cr10}</strong><br /><span class="muted">${z.cr10Anchor}</span></td>
@@ -217,9 +223,14 @@ function renderRpeAnchors() {
 
 const pct = (f) => `${Math.round(f * 100)}%`;
 
-function renderSession(a) {
+function renderSession(a, bands) {
   const ofMax = ([lo, hi]) => (lo === hi ? `${bpm(lo * a.hrMax)}` : `${bpm(lo * a.hrMax)}–${bpm(hi * a.hrMax)}`);
   const target = (b) => (b.hrMax ? ofMax(b.hrMax) : '');
+  const work = reconcileHrTarget({ hrRest: a.hrRest, hrMax: a.hrMax, hrMaxLo: 0.9, hrMaxHi: 0.95, bands });
+  const easy = reconcileHrTarget({ hrRest: a.hrRest, hrMax: a.hrMax, hrMaxLo: 0.7, hrMaxHi: 0.7, bands });
+  const workHrrText = `${Math.round(work.hrrLo * 100)}–${Math.round(work.hrrHi * 100)}% HRR (${work.zoneLabel})`;
+  const easyHrrText = `${Math.round(easy.hrrLo * 100)}% HRR (${easy.zoneLabel})`;
+
   const session = NORWEGIAN_4X4;
   const total = session.reduce((s, b) => s + b.minutes, 0);
   const W = 760, H = 152, L = 8, R = 8, top = 34, barH = 72;
@@ -233,27 +244,26 @@ function renderSession(a) {
     if (b.kind === 'prep' && session[i + 1]?.kind !== 'prep') edges.push(t);
     if (b.kind === 'work' && !session.slice(i + 1).some((n) => n.kind === 'work')) edges.push(t);
     const tgt = target(b);
+    const hrrInfo = b.kind === 'work' ? workHrrText : easyHrrText;
     const h = b.kind === 'work' ? barH : b.kind === 'easy' ? barH * 0.42 : barH * 0.28;
     const y = top + barH - h;
     const label = b.kind === 'work'
       ? `<text class="blk" x="${x + w / 2}" y="${y - 8}" text-anchor="middle">${tgt}</text><text class="blkSub" x="${x + w / 2}" y="${y + h / 2 + 4}" text-anchor="middle">4m</text>`
       : '';
-    return `<g><rect class="${b.kind}" x="${x + 1.5}" y="${y}" width="${w - 3}" height="${h}" rx="6"><title>${b.label}: ${b.minutes} min${tgt ? `, ${tgt} bpm` : ''}</title></rect>${label}</g>`;
+    return `<g><rect class="${b.kind}" x="${x + 1.5}" y="${y}" width="${w - 3}" height="${h}" rx="6"><title>${b.label}: ${b.minutes} min${tgt ? `, ${tgt} bpm · ${hrrInfo}` : ''}</title></rect>${label}</g>`;
   }).join('');
   edges.push(total);
   const ticks = edges
     .map((m) => `<text class="tick" x="${L + m * scale}" y="${top + barH + 22}" text-anchor="${m === 0 ? 'start' : m === total ? 'end' : 'middle'}">${m} min</text>`)
     .join('');
-  const aria = `${total}-minute session: 10-minute warm-up at 70% of maximum heart rate, four 4-minute efforts at 90 to 95% of maximum heart rate with 3 minutes of active recovery at 70% between them, then a 3-minute cool-down at 70%`;
+  const aria = `${total}-minute session: 10-minute warm-up at 70% HRmax (${easyHrrText}), four 4-minute efforts at 90 to 95% HRmax (${workHrrText}) with 3 minutes of active recovery at 70% HRmax between them, then a 3-minute cool-down at 70% HRmax`;
   $('fxf').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${aria}">${blocks}${ticks}</svg>`;
 
-  const lo = hrMaxToReserve(a.hrRest, a.hrMax, 0.9), hi = hrMaxToReserve(a.hrRest, a.hrMax, 0.95);
-  const where = lo >= 0.88 ? 'inside Zone 5' : 'just below Zone 5';
   $('fxf-legend').innerHTML = `
-    <li><span class="sw work"></span>Effort: 4 min at 90–95% of max, ${ofMax([0.9, 0.95])} bpm</li>
-    <li><span class="sw easy"></span>Active recovery &amp; cool-down: 3 min at 70% of max, about ${ofMax([0.7, 0.7])} bpm</li>
-    <li><span class="sw prep"></span>Warm-up: 10 min at 70% of max, about ${ofMax([0.7, 0.7])} bpm</li>`;
-  $('fxf-note').innerHTML = `<strong>Where it comes from.</strong> In Helgerud and colleagues (<em>Med Sci Sports Exerc</em>, 2007), 40 moderately trained men ran this exact 38-minute session (10 min warm-up, 4 × 4 min with 3 × 3 min active breaks, and a 3 min cool-down) three times a week for eight weeks. Their VO2max rose 7.2%, more than with steady running of the same total work. For you, 90–95% HRmax is ${Math.round(lo * 100)}–${pct(hi)} of your %HRR reserve, so the low end sits ${where}.`;
+    <li><span class="sw work"></span>Effort (4 &times; 4 min): <strong>${bpm(work.loBpm)}–${bpm(work.hiBpm)} bpm</strong> &middot; 90–95% HRmax &middot; ${workHrrText}</li>
+    <li><span class="sw easy"></span>Active recovery &amp; cool-down (3 min): <strong>~${bpm(easy.loBpm)} bpm</strong> &middot; 70% HRmax &middot; ${easyHrrText}</li>
+    <li><span class="sw prep"></span>Warm-up (10 min): <strong>~${bpm(easy.loBpm)} bpm</strong> &middot; 70% HRmax &middot; ${easyHrrText}</li>`;
+  $('fxf-note').innerHTML = `<strong>Where it comes from.</strong> Helgerud et al. (<em>Med Sci Sports Exerc</em>, 2007) prescribed this 38-minute protocol in %HRmax across 40 moderately trained men (3&times;/wk for 8 weeks, VO2max +7.2% vs. matched steady work). Once your HR<sub>rest</sub> (${bpm(a.hrRest)} bpm) is entered, 90&ndash;95% HRmax maps to <strong>${workHrrText}</strong> and 70% HRmax maps to <strong>${easyHrrText}</strong> in your Section 1 table.`;
 }
 
 function currentDivision() {
@@ -501,8 +511,7 @@ function renderTargetSubcontrols() {
 
 function renderPredictorSummaryAndBanners(pred, cmp) {
   const div = currentDivision();
-  const divLabel = div === 'open-men' ? 'Men Open' : 'Women Open';
-  $('pred-division-badge').textContent = divLabel;
+  const divLabel = div === 'open-men' ? 'Open Men' : 'Open Women';
   $('pred-finish').textContent = formatRaceTime(pred.totalSec);
   $('pred-finish-sub').textContent = `Run ${formatTime(pred.run8kSec)} · Stations ${formatTime(pred.stationsTotalSec)} · Roxzone ${formatTime(pred.roxzoneSec)}`;
   $('pred-standing').textContent = `Top ${pred.estimatedOverallPct}%`;
@@ -802,17 +811,51 @@ function renderBoard() {
   });
 }
 
+function setActiveStep(step, focusTab = false) {
+  const tabs = [
+    ['splits', $('tab-splits'), $('panel-splits')],
+    ['gains', $('tab-gains'), $('panel-gains')],
+  ];
+  for (const [key, tab, panel] of tabs) {
+    const active = key === step;
+    tab.setAttribute('aria-selected', active ? 'true' : 'false');
+    tab.setAttribute('tabindex', active ? '0' : '-1');
+    panel.hidden = !active;
+    if (active && focusTab) tab.focus();
+  }
+}
+
 function renderAll() {
   const a = anchors();
-  updateHeroHrKpis(a);
-  renderZones(a);
-  renderSession(a);
+  const bands = zoneBands(a.hrRest, a.hrMax, a.threshold);
+  updateHeroHrKpis(a, bands);
+  renderZones(a, bands);
+  renderSession(a, bands);
 }
 
 initThemeToggle();
 renderRpeAnchors();
 buildStandardsBoard();
 buildBoard();
+
+$('tab-splits').addEventListener('click', () => setActiveStep('splits'));
+$('tab-gains').addEventListener('click', () => setActiveStep('gains'));
+document.querySelector('.stepTabs').addEventListener('keydown', (e) => {
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'Home' && e.key !== 'End') return;
+  e.preventDefault();
+  const isSplits = $('tab-splits').getAttribute('aria-selected') === 'true';
+  if (e.key === 'Home') setActiveStep('splits', true);
+  else if (e.key === 'End') setActiveStep('gains', true);
+  else setActiveStep(isSplits ? 'gains' : 'splits', true);
+});
+$('btn-goto-gains').addEventListener('click', () => {
+  setActiveStep('gains');
+  $('standards').scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+$('btn-goto-splits').addEventListener('click', () => {
+  setActiveStep('splits');
+  $('standards').scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
 
 $('zone-form').addEventListener('input', renderAll);
 $('division-pick').addEventListener('change', buildStandardsBoard);

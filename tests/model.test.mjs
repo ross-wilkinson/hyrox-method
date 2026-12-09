@@ -23,6 +23,7 @@ import {
   parseTimeSeconds,
   predictHyroxRace,
   readiness,
+  reconcileHrTarget,
   sdDiff,
   secondsToSliderPos,
   sliderPosToSeconds,
@@ -81,9 +82,22 @@ test('Norwegian 4x4 matches Helgerud 2007 exactly: 10 min warm-up, 4x4 min + 3x3
   assert.equal(NORWEGIAN_4X4.reduce((s, b) => s + b.minutes, 0), 38);
 });
 
-test('%HRmax converts to %HRR', () => {
+test('%HRmax converts to %HRR and reconciles Norwegian 4x4 targets against Zone bands', () => {
   assert.ok(Math.abs(hrMaxToReserve(55, 185, 0.9) - (166.5 - 55) / 130) < 1e-12);
   assert.equal(hrMaxToReserve(0, 200, 0.9), 0.9);
+
+  const bands = zoneBands(55, 184);
+  const work = reconcileHrTarget({ hrRest: 55, hrMax: 184, hrMaxLo: 0.9, hrMaxHi: 0.95, bands });
+  assert.equal(Math.round(work.loBpm), 166);
+  assert.equal(Math.round(work.hiBpm), 175);
+  assert.equal(Math.round(work.hrrLo * 100), 86);
+  assert.equal(Math.round(work.hrrHi * 100), 93);
+  assert.equal(work.zoneLabel, 'Zones 4–5');
+
+  const easy = reconcileHrTarget({ hrRest: 55, hrMax: 184, hrMaxLo: 0.7, bands });
+  assert.equal(Math.round(easy.loBpm), 129);
+  assert.equal(Math.round(easy.hrrLo * 100), 57);
+  assert.equal(easy.zoneLabel, 'Zone 2');
 });
 
 test('station time parser and formatter handle m:ss and raw seconds', () => {
