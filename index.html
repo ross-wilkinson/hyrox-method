@@ -53,25 +53,24 @@
     </section>
 
     <section class="panel" aria-labelledby="standards-heading">
-      <p class="eyebrow">3 &middot; Station standards board</p>
+      <p class="eyebrow">3 &middot; Station standards spectrum</p>
       <h2 id="standards-heading">Where do your stations sit?</h2>
       <p>
-        A tiered standards board shows where training time pays off. Pick your Open division and enter a station split
-        as <code>m:ss</code> (for example <code>4:20</code>) or seconds. <strong>Gold</strong> sits in the top 10%,
-        <strong>Silver</strong> is 10–25%, <strong>Bronze</strong> is 25–50% (the target standard anchored at the field
-        median), and <strong>Priority (Red)</strong> marks stations below Bronze.
+        Drag any station slider—or type your split as <code>m:ss</code>—to see where you sit across the four tiers and
+        how many seconds separate you from the next cutoff. <strong>Gold</strong> is 0–10%, <strong>Silver</strong> is
+        10–20%, <strong>Bronze</strong> is 20–30%, and <strong>Priority (Red)</strong> is 30–100%.
       </p>
       <fieldset id="division-pick" class="seg">
         <legend class="sr-only">Division</legend>
         <label><input type="radio" name="division" value="open-men" checked /> Men Open</label>
         <label><input type="radio" name="division" value="open-women" /> Women Open</label>
       </fieldset>
-      <div class="table-wrap"><table id="standards-board"></table></div>
+      <div id="standards-board" class="standards-list"></div>
       <p class="note">
-        <strong>Source.</strong> Gold (Top 10%) and Bronze (50th percentile / median) cutoffs come directly from
-        RoxHype&rsquo;s global HYROX Open race dataset (177,264+ Men Open and 100,281+ Women Open finishes). Silver
-        (Top 25%) is interpolated between them using the standard quartile-to-decile ratio (0.674 / 1.282). Weights and
-        target heights follow the HYROX 2025/26 Singles Rulebook (R1, section 9).
+        <strong>Source.</strong> Gold (0–10%) and field-median anchors come from RoxHype&rsquo;s global HYROX Open race
+        dataset (177,264+ Men Open and 100,281+ Women Open finishes). Silver (20%) and Bronze (30%) cutoffs are
+        interpolated between Top 10% and median using standard normal quantile ratios. Weights and target heights follow
+        the HYROX 2025/26 Singles Rulebook (R1, section 9).
       </p>
     </section>
 

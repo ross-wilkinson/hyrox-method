@@ -58,23 +58,30 @@ export function hrMaxToReserve(hrRest, hrMax, fraction) {
 }
 
 /**
- * Normal-quantile ratio Φ⁻¹(0.75) / Φ⁻¹(0.90) = 0.6745 / 1.2816 = 0.5263,
- * used to place the Silver (Top 25%) boundary consistently between RoxHype's
- * published Gold (Top 10%) and Bronze (50th percentile / median) splits.
+ * Standard normal quantile ratios relative to z_10 = Φ⁻¹(0.90) = 1.2816:
+ * - p20 (Silver cutoff, 10–20%): Φ⁻¹(0.80) / Φ⁻¹(0.90) = 0.8416 / 1.2816 = 0.6567
+ * - p30 (Bronze cutoff, 20–30%): Φ⁻¹(0.70) / Φ⁻¹(0.90) = 0.5244 / 1.2816 = 0.4092
+ * Interpolated between RoxHype's published p10 (Top 10%) and p50 (field median).
  */
-const QUARTILE_TO_DECILE = 0.6745 / 1.2816;
+const Z20_RATIO = 0.8416 / 1.2816;
+const Z30_RATIO = 0.5244 / 1.2816;
 
-function buildStandard(id, name, spec, goldMax, bronzeMax) {
-  const silverMax = Math.round(bronzeMax - QUARTILE_TO_DECILE * (bronzeMax - goldMax));
-  return { id, name, spec, goldMax, silverMax, bronzeMax };
+function buildStandard(id, name, spec, goldMax, medianSec) {
+  const spread = medianSec - goldMax;
+  const silverMax = Math.round(medianSec - Z20_RATIO * spread);
+  const bronzeMax = Math.round(medianSec - Z30_RATIO * spread);
+  // Slider bounds: fast elite floor on the right (~8% faster than Gold), slow floor on the left (~22% slower than median).
+  const minSec = Math.max(30, Math.round(goldMax - Math.max(15, 0.55 * spread)));
+  const maxSec = Math.round(medianSec + Math.max(30, 0.85 * spread));
+  return { id, name, spec, goldMax, silverMax, bronzeMax, medianSec, minSec, maxSec };
 }
 
 /**
  * HYROX Open division station standards (seconds):
- * - Gold: Top 10% (<= goldMax)
- * - Silver: 10–25% (<= silverMax)
- * - Bronze: 25–50% / median (<= bronzeMax)
- * - Priority (Red): 50–100% / slower than median (> bronzeMax)
+ * - Gold: 0–10% (<= goldMax)
+ * - Silver: 10–20% (<= silverMax)
+ * - Bronze: 20–30% (<= bronzeMax)
+ * - Priority (Red): 30–100% (> bronzeMax)
  *
  * Source: RoxHype global Open race-result aggregates (177,264+ Men Open and 100,281+ Women Open
  * finishes); weights and distances from the HYROX 2025/26 Singles Rulebook R1, section 9.
@@ -129,24 +136,62 @@ export function formatTime(seconds) {
 }
 
 /**
+ * Piecewise-linear mapping between a 0..1000 spectrum slider position (left = slower / Priority,
+ * right = faster / Gold) and station split seconds. Each tier owns an equal 250-unit band:
+ *   0–250:   Priority (maxSec -> bronzeMax)
+ *   250–500: Bronze   (bronzeMax -> silverMax)
+ *   500–750: Silver   (silverMax -> goldMax)
+ *   750–1000: Gold    (goldMax -> minSec)
+ */
+export function sliderPosToSeconds(pos, std) {
+  const p = Math.max(0, Math.min(1000, Number(pos)));
+  if (p <= 250) {
+    return Math.round(std.maxSec - (p / 250) * (std.maxSec - std.bronzeMax));
+  }
+  if (p <= 500) {
+    return Math.round(std.bronzeMax - ((p - 250) / 250) * (std.bronzeMax - std.silverMax));
+  }
+  if (p <= 750) {
+    return Math.round(std.silverMax - ((p - 500) / 250) * (std.silverMax - std.goldMax));
+  }
+  return Math.round(std.goldMax - ((p - 750) / 250) * (std.goldMax - std.minSec));
+}
+
+export function secondsToSliderPos(seconds, std) {
+  if (!Number.isFinite(seconds)) return 250;
+  if (seconds >= std.maxSec) return 0;
+  if (seconds <= std.minSec) return 1000;
+  if (seconds > std.bronzeMax) {
+    return Math.round(((std.maxSec - seconds) / (std.maxSec - std.bronzeMax)) * 250);
+  }
+  if (seconds > std.silverMax) {
+    return Math.round(250 + ((std.bronzeMax - seconds) / (std.bronzeMax - std.silverMax)) * 250);
+  }
+  if (seconds > std.goldMax) {
+    return Math.round(500 + ((std.silverMax - seconds) / (std.silverMax - std.goldMax)) * 250);
+  }
+  return Math.round(750 + ((std.goldMax - seconds) / (std.goldMax - std.minSec)) * 250);
+}
+
+/**
  * Classify a station split into Gold / Silver / Bronze / Priority (lower time is better):
- * - gold: Top 10% (<= goldMax)
- * - silver: 10–25% (<= silverMax)
- * - bronze: 25–50% / meets median standard (<= bronzeMax)
- * - red (Priority): 50–100% / below Bronze target (> bronzeMax)
+ * - gold: 0–10% (<= goldMax)
+ * - silver: 10–20% (<= silverMax)
+ * - bronze: 20–30% (<= bronzeMax)
+ * - red (Priority): 30–100% (> bronzeMax)
  */
 export function stationStandardVerdict(seconds, { goldMax, silverMax, bronzeMax }) {
   if (!Number.isFinite(seconds) || seconds <= 0) return { status: 'none' };
   if (seconds <= goldMax) {
-    return { status: 'gold', label: 'Gold · Top 10%', gapToNext: 0 };
+    return { status: 'gold', label: 'Gold · 0–10%', gapToNext: 0 };
   }
   if (seconds <= silverMax) {
-    return { status: 'silver', label: 'Silver · Top 25%', gapToNext: seconds - goldMax, nextTier: 'Gold' };
+    return { status: 'silver', label: 'Silver · 10–20%', gapToNext: seconds - goldMax, nextTier: 'Gold' };
   }
   if (seconds <= bronzeMax) {
-    return { status: 'bronze', label: 'Bronze · Top 50%', gapToNext: seconds - silverMax, nextTier: 'Silver' };
+    return { status: 'bronze', label: 'Bronze · 20–30%', gapToNext: seconds - silverMax, nextTier: 'Silver' };
   }
-  return { status: 'red', label: 'Priority · Below Bronze', gapToNext: seconds - bronzeMax, nextTier: 'Bronze' };
+  return { status: 'red', label: 'Priority · 30–100%', gapToNext: seconds - bronzeMax, nextTier: 'Bronze' };
 }
 
 /**
