@@ -69,7 +69,7 @@
       <div class="kpiCard">
         <span class="kpiLabel">Station Profile</span>
         <span class="kpiValue" id="kpi-stations">Open Men</span>
-        <span class="kpiSub" id="kpi-stations-sub">9 events &middot; RoxHype tiers</span>
+        <span class="kpiSub" id="kpi-stations-sub">10 events &middot; RoxHype tiers</span>
       </div>
     </section>
 
@@ -242,41 +242,16 @@
       </div>
 
       <div id="panel-splits" class="stepPanel" role="tabpanel" aria-labelledby="tab-splits">
-        <div class="predictorControls">
-          <div class="controlGroup">
-            <span class="fieldLabel">Roxzone transition pace (16 corral entries &amp; exits)</span>
-            <div class="controlInline">
-              <fieldset id="roxzone-pace-pick" class="seg segCompact">
-                <legend class="sr-only">Roxzone transition pace</legend>
-                <label><input type="radio" name="rox-pace" value="fast" /> Fast &middot; Top 15%</label>
-                <label><input type="radio" name="rox-pace" value="steady" checked /> Steady &middot; Top 30%</label>
-                <label><input type="radio" name="rox-pace" value="typical" /> Typical &middot; Median</label>
-                <label><input type="radio" name="rox-pace" value="custom" /> Custom</label>
-              </fieldset>
-              <label class="roxCustomField">
-                <span class="sr-only">Roxzone time (m:ss)</span>
-                <input id="roxzone-input" class="std-time-input" type="text" inputmode="numeric" value="7:03" aria-label="Roxzone total time (m:ss)" />
-              </label>
+        <div class="splitsToolbar">
+          <div class="quickFillGroup" role="group" aria-label="Quick-fill all splits by field percentile">
+            <span class="quickFillLabel">Fill all splits:</span>
+            <div class="presetRow" id="quick-fill-bar">
+              <button class="presetPill" type="button" data-fill-pct="10" aria-pressed="false">Top 10%</button>
+              <button class="presetPill" type="button" data-fill-pct="20" aria-pressed="false">Top 20%</button>
+              <button class="presetPill" type="button" data-fill-pct="30" aria-pressed="false">Top 30%</button>
+              <button class="presetPill" type="button" data-fill-pct="50" aria-pressed="false">Median</button>
             </div>
           </div>
-          <div class="controlGroup">
-            <span class="fieldLabel">Venue size</span>
-            <div class="controlInline">
-              <fieldset id="venue-pick" class="seg segCompact">
-                <legend class="sr-only">Venue size</legend>
-                <label><input type="radio" name="venue" value="compact" /> Compact (&minus;1:30)</label>
-                <label><input type="radio" name="venue" value="typical" checked /> Typical (0:00)</label>
-                <label><input type="radio" name="venue" value="large" /> Large Hall (+2:00)</label>
-              </fieldset>
-            </div>
-            <p class="note controlNote" id="venue-note"></p>
-          </div>
-        </div>
-
-        <div class="splitsBarHeader">
-          <p class="panelLead splitsLead">
-            Drag any slider&mdash;or type a split as <code>m:ss</code>&mdash;to see your tier and update your predicted finish.
-          </p>
           <div class="tierLegend" aria-label="Station performance tier key">
             <span class="tierKeyItem"><span class="tierDot tier-red" aria-hidden="true"></span>Priority</span>
             <span class="tierKeyItem"><span class="tierDot tier-bronze" aria-hidden="true"></span>Bronze</span>
@@ -284,6 +259,9 @@
             <span class="tierKeyItem"><span class="tierDot tier-gold" aria-hidden="true"></span>Gold</span>
           </div>
         </div>
+        <p class="panelLead splitsLead">
+          Drag any slider&mdash;or type a split as <code>m:ss</code>&mdash;to see your tier and update your predicted finish.
+        </p>
 
         <div id="standards-board" class="standards-list"></div>
 

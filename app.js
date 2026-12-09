@@ -3,13 +3,14 @@ import {
   COMPETITOR_PROFILES,
   NORWEGIAN_4X4,
   RACE_BENCHMARKS,
-  ROXZONE_PACE_TIERS,
+  ROXZONE_STANDARDS,
   STATION_STANDARDS,
   VENUE_LAYOUTS,
   buildTargetProfile,
   changeVerdict,
   compareRaceToTarget,
   estimateHrMax,
+  fillSplitsAtPercentile,
   formatRaceTime,
   formatSignedDelta,
   formatTime,
@@ -66,6 +67,7 @@ const userSeconds = {
     carry: 112,
     lunges: 285,
     'wall-balls': 430,
+    roxzone: 392,
   },
   'open-women': {
     runs: 342,
@@ -77,12 +79,11 @@ const userSeconds = {
     carry: 122,
     lunges: 280,
     'wall-balls': 410,
+    roxzone: 426,
   },
 };
 
 const predictorState = {
-  roxPaceId: 'steady',
-  roxCustomSec: null,
   venueId: 'typical',
   targetMode: 'percentile',
   lastPresetMode: 'percentile',
@@ -159,9 +160,13 @@ function updateHeroHrKpis(a, bands) {
   $('kpi-fxf-sub').textContent = `90–95% HRmax · ${Math.round(work.hrrLo * 100)}–${Math.round(work.hrrHi * 100)}% HRR (${work.zoneLabel})`;
 }
 
+function allStandardsForDivision(div) {
+  return [...STATION_STANDARDS[div], ROXZONE_STANDARDS[div]];
+}
+
 function updateHeroStationKpi() {
   const div = currentDivision();
-  const rows = STATION_STANDARDS[div];
+  const rows = allStandardsForDivision(div);
   const counts = { gold: 0, silver: 0, bronze: 0, red: 0 };
   for (const std of rows) {
     const sec = userSeconds[div][std.id];
@@ -271,6 +276,15 @@ function currentDivision() {
   return document.querySelector('input[name="division"]:checked')?.value || 'open-men';
 }
 
+function clearQuickFillActive() {
+  const bar = $('quick-fill-bar');
+  if (!bar) return;
+  for (const btn of bar.querySelectorAll('[data-fill-pct]')) {
+    btn.classList.remove('is-active');
+    btn.setAttribute('aria-pressed', 'false');
+  }
+}
+
 function updateStationCard(std, sec, source) {
   const div = currentDivision();
   if (Number.isFinite(sec) && sec > 0) {
@@ -281,6 +295,7 @@ function updateStationCard(std, sec, source) {
   const badgeEl = $(`badge-${std.id}`);
   const gapEl = $(`gap-${std.id}`);
   const runsTotalEl = $('runs-total-pill');
+  const roxTotalEl = $('roxzone-total-pill');
 
   if (source !== 'slider' && slider && Number.isFinite(sec)) {
     slider.value = String(secondsToSliderPos(sec, std));
@@ -291,37 +306,46 @@ function updateStationCard(std, sec, source) {
   if (std.id === 'runs' && runsTotalEl && Number.isFinite(sec) && sec > 0) {
     runsTotalEl.textContent = `8 km: ${formatTime(sec * 8)}`;
   }
+  if (std.id === 'roxzone' && roxTotalEl && Number.isFinite(sec) && sec > 0) {
+    const venueTotal = Math.max(120, Math.round(sec + currentVenue().offsetSec));
+    roxTotalEl.textContent = `Race Roxzone: ${formatTime(venueTotal)}`;
+  }
 
   const v = stationStandardVerdict(sec, std);
   if (v.status === 'none') {
     badgeEl.innerHTML = '<span class="muted">Use m:ss</span>';
     gapEl.textContent = '';
     updateHeroStationKpi();
-    if (source !== 'init') renderPredictorLive();
+    if (source !== 'init' && source !== 'fill') renderPredictorLive();
     return;
   }
   const l = TIER_BADGE[v.status];
   badgeEl.innerHTML = `<span class="pill ${l.cls}"><span aria-hidden="true">${l.icon}</span> ${l.label}</span>`;
   gapEl.textContent = v.gapToNext > 0 ? `−${Math.round(v.gapToNext)} s to ${v.nextTier}` : 'Gold cut-off met';
   updateHeroStationKpi();
-  if (source !== 'init') renderPredictorLive();
+  if (source !== 'init' && source !== 'fill') renderPredictorLive();
 }
 
 function buildStandardsBoard() {
   const div = currentDivision();
-  const rows = STATION_STANDARDS[div];
+  const rows = allStandardsForDivision(div);
+  const venue = currentVenue();
   $('standards-board').innerHTML = rows
     .map((s) => {
       const sec = userSeconds[div][s.id] ?? s.bronzeMax;
       const pos = secondsToSliderPos(sec, s);
       const isRuns = s.id === 'runs';
+      const isRox = s.id === 'roxzone';
+      const isFull = isRuns || isRox;
+      const raceRoxSec = Math.max(120, Math.round(sec + venue.offsetSec));
       return `
-        <div class="std-card${isRuns ? ' std-card-full' : ''}">
+        <div class="std-card${isFull ? ' std-card-full' : ''}">
           <div class="std-head">
             <div class="std-title">${s.name}<span class="std-spec">${s.spec}</span></div>
             <div class="std-readout">
               <input class="std-time-input" aria-label="${s.name} ${isRuns ? '1 km average pace' : 'split'} (m:ss)" data-time="${s.id}" type="text" inputmode="numeric" value="${formatTime(sec)}" />
               ${isRuns ? `<span class="runsPaceUnit">/km</span><span id="runs-total-pill" class="runsTotalPill">8 km: ${formatTime(sec * 8)}</span>` : ''}
+              ${isRox ? `<span class="runsPaceUnit">base</span><span id="roxzone-total-pill" class="runsTotalPill">Race Roxzone: ${formatTime(raceRoxSec)}</span>` : ''}
             </div>
           </div>
           <div class="std-meta-row">
@@ -347,6 +371,19 @@ function buildStandardsBoard() {
             </div>
           </div>
           ${isRuns ? '<p class="runsFadeNote">Most athletes slow 75–85 s from Run 1 to Run 8. Enter your realistic average 1 km race pace.</p>' : ''}
+          ${isRox ? `
+            <div class="roxVenueRow">
+              <div class="roxVenueControl">
+                <span class="fieldLabel">Venue size</span>
+                <fieldset id="venue-pick" class="seg segCompact">
+                  <legend class="sr-only">Venue size</legend>
+                  <label><input type="radio" name="venue" value="compact"${venue.id === 'compact' ? ' checked' : ''} /> Compact (&minus;1:30)</label>
+                  <label><input type="radio" name="venue" value="typical"${venue.id === 'typical' ? ' checked' : ''} /> Typical (0:00)</label>
+                  <label><input type="radio" name="venue" value="large"${venue.id === 'large' ? ' checked' : ''} /> Large Hall (+2:00)</label>
+                </fieldset>
+              </div>
+              <p class="roxVenueNote" id="venue-note">${venue.note}</p>
+            </div>` : ''}
         </div>`;
     })
     .join('');
@@ -354,16 +391,18 @@ function buildStandardsBoard() {
   for (const s of rows) {
     updateStationCard(s, userSeconds[div][s.id] ?? s.bronzeMax, 'init');
   }
+  clearQuickFillActive();
   syncPredictorControlsForDivision();
 }
 
 function handleStandardsInput(e) {
   const div = currentDivision();
-  const rows = STATION_STANDARDS[div];
+  const rows = allStandardsForDivision(div);
   const sliderId = e.target.getAttribute('data-slider');
   if (sliderId) {
     const std = rows.find((r) => r.id === sliderId);
     if (!std) return;
+    clearQuickFillActive();
     const sec = sliderPosToSeconds(Number(e.target.value), std);
     updateStationCard(std, sec, 'slider');
     return;
@@ -372,6 +411,7 @@ function handleStandardsInput(e) {
   if (timeId) {
     const std = rows.find((r) => r.id === timeId);
     if (!std) return;
+    clearQuickFillActive();
     const sec = parseTimeSeconds(e.target.value);
     updateStationCard(std, sec, 'input');
   }
@@ -383,35 +423,25 @@ function currentVenue() {
   return VENUE_LAYOUTS[predictorState.venueId] || VENUE_LAYOUTS.typical;
 }
 
-function currentRoxzoneBaseSec(div) {
-  const tier = ROXZONE_PACE_TIERS[predictorState.roxPaceId] || ROXZONE_PACE_TIERS.steady;
-  return splitAtPercentile(RACE_BENCHMARKS[div].roxzone, tier.pct);
-}
-
-function syncRoxzoneInputDisplay(div) {
+function syncRoxzoneVenueDisplay(div) {
   const venue = currentVenue();
-  if (predictorState.roxPaceId === 'custom' && Number.isFinite(predictorState.roxCustomSec)) {
-    $('roxzone-input').value = formatTime(predictorState.roxCustomSec);
-    $('venue-note').textContent = `${venue.note} · Custom transition time overrides the preset venue pace.`;
-  } else {
-    const base = currentRoxzoneBaseSec(div);
-    const total = Math.max(120, Math.round(base + venue.offsetSec));
-    $('roxzone-input').value = formatTime(total);
-    $('venue-note').textContent = venue.note;
-  }
+  const base = userSeconds[div].roxzone ?? ROXZONE_STANDARDS[div].bronzeMax;
+  const raceRoxSec = Math.max(120, Math.round(base + venue.offsetSec));
+  const pill = $('roxzone-total-pill');
+  const note = $('venue-note');
+  if (pill) pill.textContent = `Race Roxzone: ${formatTime(raceRoxSec)}`;
+  if (note) note.textContent = venue.note;
 }
 
 function computePrediction(div) {
   const splits = userSeconds[div];
   const venue = currentVenue();
-  const roxBase = currentRoxzoneBaseSec(div);
   return predictHyroxRace({
     division: div,
     stationSeconds: splits,
     runPaceSec: splits.runs,
-    roxzoneBaseSec: roxBase,
+    roxzoneBaseSec: splits.roxzone,
     venueOffsetSec: venue.offsetSec,
-    roxzoneCustomSec: predictorState.roxPaceId === 'custom' ? predictorState.roxCustomSec : null,
   });
 }
 
@@ -690,21 +720,25 @@ function renderPredictorLive() {
 function syncPredictorControlsForDivision() {
   const div = currentDivision();
   predictorState.selectedPreviewIds.clear();
-  syncRoxzoneInputDisplay(div);
+  syncRoxzoneVenueDisplay(div);
   renderTargetSubcontrols();
   buildGapBoard();
 }
 
-function handleRoxzoneInput(e) {
+function applyQuickFill(pctVal) {
   const div = currentDivision();
-  const sec = parseTimeSeconds(e.target.value);
-  if (!Number.isFinite(sec) || sec < 60) return;
-  predictorState.roxPaceId = 'custom';
-  predictorState.roxCustomSec = Math.round(sec);
-  const customRadio = document.querySelector('input[name="rox-pace"][value="custom"]');
-  if (customRadio) customRadio.checked = true;
-  const venue = currentVenue();
-  $('venue-note').textContent = `${venue.note} · Custom Roxzone total is compared against the venue-adjusted target Roxzone.`;
+  const filled = fillSplitsAtPercentile(div, pctVal);
+  for (const std of allStandardsForDivision(div)) {
+    updateStationCard(std, filled[std.id], 'fill');
+  }
+  const bar = $('quick-fill-bar');
+  if (bar) {
+    for (const btn of bar.querySelectorAll('[data-fill-pct]')) {
+      const match = Number(btn.getAttribute('data-fill-pct')) === pctVal;
+      btn.classList.toggle('is-active', match);
+      btn.setAttribute('aria-pressed', match ? 'true' : 'false');
+    }
+  }
   buildGapBoard();
 }
 
@@ -860,33 +894,21 @@ $('btn-goto-splits').addEventListener('click', () => {
 
 $('zone-form').addEventListener('input', renderAll);
 $('division-pick').addEventListener('change', buildStandardsBoard);
+$('quick-fill-bar').addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-fill-pct]');
+  if (!btn) return;
+  applyQuickFill(Number(btn.getAttribute('data-fill-pct')));
+});
 $('standards-board').addEventListener('input', handleStandardsInput);
+$('standards-board').addEventListener('change', (e) => {
+  if (e.target.name === 'venue') {
+    predictorState.venueId = e.target.value;
+    syncRoxzoneVenueDisplay(currentDivision());
+    buildGapBoard();
+  }
+});
 $('ready-form').addEventListener('input', renderReadiness);
 $('board').addEventListener('input', renderBoard);
-
-$('roxzone-pace-pick').addEventListener('change', (e) => {
-  const val = e.target.value;
-  if (!val) return;
-  predictorState.roxPaceId = val;
-  if (val !== 'custom') {
-    predictorState.roxCustomSec = null;
-  } else if (!Number.isFinite(predictorState.roxCustomSec)) {
-    const parsed = parseTimeSeconds($('roxzone-input').value);
-    predictorState.roxCustomSec = Number.isFinite(parsed) ? parsed : currentRoxzoneBaseSec(currentDivision());
-  }
-  syncRoxzoneInputDisplay(currentDivision());
-  buildGapBoard();
-});
-
-$('roxzone-input').addEventListener('input', handleRoxzoneInput);
-
-$('venue-pick').addEventListener('change', (e) => {
-  const val = e.target.value;
-  if (!val) return;
-  predictorState.venueId = val;
-  syncRoxzoneInputDisplay(currentDivision());
-  buildGapBoard();
-});
 
 $('target-mode-pick').addEventListener('change', (e) => {
   const val = e.target.value;
