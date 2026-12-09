@@ -69,7 +69,7 @@
       <div class="kpiCard">
         <span class="kpiLabel">Station Profile</span>
         <span class="kpiValue" id="kpi-stations">Open Men</span>
-        <span class="kpiSub" id="kpi-stations-sub">9 benchmarks &middot; RoxHype tiers</span>
+        <span class="kpiSub" id="kpi-stations-sub">9 events &middot; RoxHype tiers</span>
       </div>
     </section>
 
@@ -82,13 +82,10 @@
         <span class="badgeMeta">Target HR = HR<sub>rest</sub> + %HRR &times; (HR<sub>max</sub> &minus; HR<sub>rest</sub>)</span>
       </div>
       <p class="panelLead">
-        Heart rate reserve (%HRR, the Karvonen method) is the primary way Zones 1&ndash;5 are set here because raw
-        %HRmax ignores your resting heart rate. Resting heart rate (HR<sub>rest</sub>) varies across individuals because
-        of body mass, heart size, biological sex, genetics, autonomic tone, and age&mdash;not fitness alone. Because two
-        athletes with the same 190 bpm maximum can have HR<sub>rest</sub> values of 44 vs. 70 bpm, 133 bpm
-        (70% HRmax) represents 61% HRR for one and 52.5% HRR for the other. Normalizing your working heart-rate span
-        (HR<sub>max</sub> &minus; HR<sub>rest</sub>) aligns more closely with %VO2 reserve (Swain &amp; Leutholtz,
-        1997; ACSM) and Borg perceived exertion across a rower, ski erg, or treadmill than raw %HRmax.
+        Enter your resting and maximum heart rate to build five zones on your heart rate reserve (%HRR = HR<sub>rest</sub> +
+        %HRR &times; (HR<sub>max</sub> &minus; HR<sub>rest</sub>)). Resting heart rate varies naturally with body size,
+        sex, genetics, and age, so working from your own reserve tracks VO2 reserve (Swain &amp; Leutholtz, 1997; ACSM)
+        and perceived exertion cleanly across a rower, ski erg, or treadmill.
       </p>
       <form id="zone-form" class="inputGrid">
         <label class="field">
@@ -137,38 +134,32 @@
           <span class="badgeMeta">Helgerud et al. (2007)</span>
         </div>
         <p class="panelLead">
-          A VO2max session works in hard efforts of three to five minutes. Four efforts of four minutes is the original
-          Norwegian protocol, published in %HRmax: a 10-minute warm-up at 70% HRmax, four 4-minute intervals at
-          90&ndash;95% HRmax with 3-minute active recoveries at 70% HRmax between them, and a 3-minute cool-down at
-          70% HRmax. Every readout below displays both the published %HRmax target and your exact personal %HRR
-          equivalent from Section 1.
+          Warm up for 10 minutes at 70% HRmax, run four 4-minute intervals at 90&ndash;95% HRmax with 3-minute active
+          recoveries at 70% HRmax, and cool down for 3 minutes (38 minutes total). Keep the recoveries easy and moving
+          rather than cutting them short.
         </p>
         <div id="fxf" class="fxfStage"></div>
         <ul id="fxf-legend" class="legend"></ul>
         <p class="note" id="fxf-note"></p>
         <details class="rpe-details fxf-details">
-          <summary>Why is the Norwegian 4&times;4 so effective &mdash; and when do other intervals work just as well?</summary>
+          <summary>Why the Norwegian 4&times;4 works &mdash; and when to swap it</summary>
           <div class="fxfScienceGrid">
             <div class="fxfScienceBlock">
-              <h3>Why the 4&times;4 structure works physiologically</h3>
+              <h3>Why the 4&times;4 timing works</h3>
               <p>
-                Heart rate and VO2 have finite on-kinetics, typically needing 60&ndash;90 seconds to climb into the
-                target window. Four-minute bouts last long enough to accumulate meaningful time near VO2max and peak
-                stroke volume (SV<sub>max</sub>). Three-minute active recoveries at ~70% HRmax (rather than standing
-                still) aid lactate clearance, limit venous pooling, and keep baseline heart rate elevated so repetitions
-                two through four reach the target window faster.
+                Heart rate and oxygen uptake take 60&ndash;90 seconds to climb into the target zone. Four-minute efforts
+                give you real time near VO2max and peak stroke volume (SV<sub>max</sub>). Easy 3-minute recoveries at
+                70% HRmax keep blood returning to your heart and clear lactate, so efforts two through four reach
+                target heart rate faster.
               </p>
             </div>
             <div class="fxfScienceBlock">
-              <h3>When other intervals match or outperform it</h3>
+              <h3>When another interval fits better</h3>
               <p>
-                The central cardiovascular stimulus comes from accumulated time near VO2max and high cardiac output, not
-                the 4:3 clock itself. On high-force cyclic ergometers like a rowing ergometer or SkiErg, continuous
-                4-minute bouts can become locally limited by grip, trunk, or leg fatigue before cardiac output peaks.
-                Short intermittent blocks such as <strong>30 s on / 30 s off</strong> keep heart rate and VO2 elevated
-                above threshold for 3&ndash;5+ continuous minutes per set while giving local musculature brief resets
-                every 30 seconds&mdash;often matching the cardiovascular stimulus with cleaner stroke mechanics and
-                higher station specificity.
+                What drives the adaptation is accumulated time near VO2max, not the 4:3 clock. On a rowing ergometer or
+                SkiErg, continuous 4-minute efforts often stall from grip, trunk, or leg fatigue before your heart peaks.
+                Try <strong>30 s on / 30 s off</strong> sets instead: you hold heart rate and VO2 high for 3&ndash;5+
+                minutes per block while giving your grip and legs brief resets every 30 seconds.
               </p>
             </div>
           </div>
@@ -204,9 +195,9 @@
     <section id="standards" class="panel" aria-labelledby="standards-heading">
       <div class="panelHead panelHeadWrap">
         <div>
-          <p class="eyebrow">3 &middot; Race splits, predictor &amp; gap analyzer</p>
-          <h2 id="standards-heading">Race splits, predicted finish &amp; where to gain time</h2>
-          <p class="stepFlowSub">Step 1: Set your splits &amp; venue &rarr; Step 2: Compare against a target &amp; find gains</p>
+          <p class="eyebrow">3 &middot; Race predictor &amp; station splits</p>
+          <h2 id="standards-heading">Where you stand, and where to drop time</h2>
+          <p class="stepFlowSub">Dial in your 8 km run pace, station splits, and venue size, then compare against a target to find your biggest time gains.</p>
         </div>
         <fieldset id="division-pick" class="seg">
           <legend class="sr-only">Division</legend>
@@ -269,10 +260,10 @@
             </div>
           </div>
           <div class="controlGroup">
-            <span class="fieldLabel">Venue layout offset (applied equally to both profiles)</span>
+            <span class="fieldLabel">Venue size</span>
             <div class="controlInline">
               <fieldset id="venue-pick" class="seg segCompact">
-                <legend class="sr-only">Venue layout</legend>
+                <legend class="sr-only">Venue size</legend>
                 <label><input type="radio" name="venue" value="compact" /> Compact (&minus;1:30)</label>
                 <label><input type="radio" name="venue" value="typical" checked /> Typical (0:00)</label>
                 <label><input type="radio" name="venue" value="large" /> Large Hall (+2:00)</label>
@@ -284,7 +275,7 @@
 
         <div class="splitsBarHeader">
           <p class="panelLead splitsLead">
-            Drag any spectrum slider&mdash;or type your split as <code>m:ss</code>&mdash;to update your tier and the live finish scoreboard above.
+            Drag any slider&mdash;or type a split as <code>m:ss</code>&mdash;to see your tier and update your predicted finish.
           </p>
           <div class="tierLegend" aria-label="Station performance tier key">
             <span class="tierKeyItem"><span class="tierDot tier-red" aria-hidden="true"></span>Priority</span>
@@ -306,7 +297,7 @@
 
         <div class="stepFooterAction">
           <button id="btn-goto-gains" class="stepJumpBtn stepJumpPrimary" type="button">
-            Next: Compare &amp; find your biggest gains &rarr;
+            Next: Find your biggest gains &rarr;
           </button>
         </div>
       </div>
@@ -334,10 +325,10 @@
             <table id="gap-board" class="gapTable"></table>
           </div>
           <p class="note">
-            <strong>Method note.</strong> Percentile targets (5%&ndash;75%) use normal-quantile interpolation between
-            RoxHype / GetHyro Open Gold (10%) and Median (50%) anchors (Open Men: 8 km 34:16 / 41:44, Roxzone 4:58 / 7:37,
-            Overall 1:10:11 / 1:27:49; Open Women: 8 km 39:04 / 46:48, Roxzone 5:31 / 8:12, Overall 1:18:08 / 1:36:08).
-            Empirical race distributions are mildly right-skewed, and venue Roxzone distances vary by &plusmn;1.5&ndash;2.5 min.
+            <strong>Data note.</strong> Estimates use RoxHype / GetHyro 2025/26 Open anchors (Men: 8 km 34:16 Gold /
+            41:44 median, Roxzone 4:58 / 7:37, Overall 1:10:11 / 1:27:49; Women: 8 km 39:04 / 46:48, Roxzone
+            5:31 / 8:12, Overall 1:18:08 / 1:36:08), interpolated across percentiles. Venue transition distances vary by
+            &plusmn;1.5&ndash;2.5 min.
           </p>
         </div>
 
@@ -353,37 +344,35 @@
       <div class="panelHead panelHeadWrap">
         <div>
           <p class="eyebrow">4b &middot; Did you actually get better?</p>
-          <h2 id="real-heading">Is the change real? Minimum Detectable Change (MDC<sub>95</sub>)</h2>
+          <h2 id="real-heading">Is the change real?</h2>
         </div>
         <span class="badgeMeta">MDC<sub>95</sub> = 2.77 &times; typical error</span>
       </div>
       <p class="panelLead">
-        Every performance test carries day-to-day noise from sleep, hydration, pacing, and motivation. As Alex
-        Hutchinson explores in <em>Endure: Mind, Body, and the Curiously Elastic Limits of Human Performance</em>,
-        perceived effort and pacing are elastic from day to day. Because both your baseline test and today&rsquo;s test
-        include that noise, a real improvement needs to clear the <strong>Minimum Detectable Change
-        (MDC<sub>95</sub> = 2.77 &times; typical error)</strong> to be 95% confident your fitness actually changed
-        rather than reflecting a good day. Changes between <strong>1.4 &times; TE and 2.77 &times; TE</strong> are an
-        early signal worth confirming with one repeat test before changing your training. Pairing MDC<sub>95</sub>
-        with submaximal heart rate for a fixed pace and Borg RPE helps distinguish true physiological adaptation from
-        pacing variance.
+        A single PR&mdash;or a flat erg test&mdash;can come from sleep, hydration, or pacing rather than a change in
+        fitness. As Alex Hutchinson shows in <em>Endure</em>, perceived effort and pacing are elastic from day to day.
+      </p>
+      <p class="panelLead">
+        Because both your baseline and today&rsquo;s test carry day-to-day noise (Typical Error, TE), a real change
+        needs to clear the <strong>Minimum Detectable Change (MDC<sub>95</sub> = 2.77 &times; TE)</strong> for 95%
+        confidence. Shifts between <strong>1.4 &times; TE and 2.77 &times; TE</strong> are an early signal worth
+        repeating once before you change training. Check submaximal heart rate and Borg RPE at the same pace alongside
+        the clock.
       </p>
       <div class="teGuide" aria-label="How to estimate your Typical Error">
         <div class="teGuideBlock">
-          <h3>How to measure your own Typical Error (TE)</h3>
+          <h3>Measure your own Typical Error (TE)</h3>
           <p>
-            Repeat the same standardized station test or fixed-pace check twice under similar conditions (same warm-up,
-            machine or damper setting, and time of day, 3&ndash;7 days apart) and compute
-            <code>TE = |Test 2 &minus; Test 1| / &radic;2</code>, or take the standard deviation across three or more
-            steady-state checks.
+            Run the same station test or fixed-pace check twice, 3&ndash;7 days apart, with the same warm-up and damper
+            setting. Compute <code>TE = |Test 2 &minus; Test 1| / &radic;2</code>.
           </p>
         </div>
         <div class="teGuideBlock">
-          <h3>Practical starting values before testing twice</h3>
+          <h3>Starting TE values if you have one test</h3>
           <ul>
             <li><strong>Submaximal HR at fixed pace:</strong> ~2&ndash;4 bpm</li>
-            <li><strong>SkiErg or RowErg 1,000 m time trial:</strong> ~1.5&ndash;2.5% (~4&ndash;6 s on a 4:00 erg)</li>
-            <li><strong>Sleds, lunges, farmers carry, wall balls:</strong> ~3&ndash;5% (higher variance from surface friction and pacing)</li>
+            <li><strong>SkiErg or RowErg 1,000 m:</strong> ~1.5&ndash;2.5% (~4&ndash;6 s on a 4:00 erg)</li>
+            <li><strong>Sleds, lunges, carry, wall balls:</strong> ~3&ndash;5% (more carpet and pacing noise)</li>
           </ul>
         </div>
       </div>

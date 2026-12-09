@@ -176,9 +176,9 @@ function renderZones(a, bands) {
   const reserve = a.hrMax - a.hrRest;
   $('zone-note').textContent = [
     a.estimated
-      ? `HRrest ${bpm(a.hrRest)} bpm; HRmax estimated as 208 − 0.7 × age = ${bpm(a.hrMax)} bpm (reserve ${bpm(reserve)} bpm). Treat these zones as provisional until you test HRmax.`
-      : `HRrest ${bpm(a.hrRest)} bpm; HRmax ${bpm(a.hrMax)} bpm as tested (reserve ${bpm(reserve)} bpm).`,
-    a.threshold ? 'Zones are fitted to your tested threshold.' : 'Add a tested threshold to fit the zones to you.',
+      ? `HRrest ${bpm(a.hrRest)} bpm, estimated HRmax ${bpm(a.hrMax)} bpm (208 − 0.7 × age), reserve ${bpm(reserve)} bpm. Field-test HRmax to lock these in.`
+      : `HRrest ${bpm(a.hrRest)} bpm, tested HRmax ${bpm(a.hrMax)} bpm, reserve ${bpm(reserve)} bpm.`,
+    a.threshold ? 'Fitted to your tested threshold.' : 'Add a tested threshold HR if you have one.',
   ].join(' ');
   $('zone-table').innerHTML = `
     <thead>
@@ -264,7 +264,7 @@ function renderSession(a, bands) {
     <li><span class="sw work"></span>Effort (4 &times; 4 min): <strong>${bpm(work.loBpm)}–${bpm(work.hiBpm)} bpm</strong> &middot; 90–95% HRmax &middot; ${workHrrText}</li>
     <li><span class="sw easy"></span>Active recovery &amp; cool-down (3 min): <strong>~${bpm(easy.loBpm)} bpm</strong> &middot; 70% HRmax &middot; ${easyHrrText}</li>
     <li><span class="sw prep"></span>Warm-up (10 min): <strong>~${bpm(easy.loBpm)} bpm</strong> &middot; 70% HRmax &middot; ${easyHrrText}</li>`;
-  $('fxf-note').innerHTML = `<strong>Where it comes from.</strong> Helgerud et al. (<em>Med Sci Sports Exerc</em>, 2007) prescribed this 38-minute protocol in %HRmax across 40 moderately trained men (3&times;/wk for 8 weeks, VO2max +7.2% vs. matched steady work). Once your HR<sub>rest</sub> (${bpm(a.hrRest)} bpm) is entered, 90&ndash;95% HRmax maps to <strong>${workHrrText}</strong> and 70% HRmax maps to <strong>${easyHrrText}</strong> in your Section 1 table.`;
+  $('fxf-note').innerHTML = `<strong>Source.</strong> Helgerud et al. (<em>Med Sci Sports Exerc</em>, 2007) tested this exact 38-minute session three times a week for eight weeks in 40 runners; VO2max rose 7.2%, beating matched steady running. For your heart rates, 90&ndash;95% HRmax sits at <strong>${workHrrText}</strong> and 70% HRmax sits at <strong>${easyHrrText}</strong>.`;
 }
 
 function currentDivision() {
@@ -346,7 +346,7 @@ function buildStandardsBoard() {
               <span class="cutoff-lbl cutoff-gold-lbl"><span class="cutoffDot tier-gold" aria-hidden="true"></span>&le; ${formatTime(s.goldMax)}</span>
             </div>
           </div>
-          ${isRuns ? '<p class="runsFadeNote">Mid-pack athletes typically slow by ~75–85 s between Run 1 and Run 8; enter your realistic average pace across all 8 km.</p>' : ''}
+          ${isRuns ? '<p class="runsFadeNote">Most athletes slow 75–85 s from Run 1 to Run 8. Enter your realistic average 1 km race pace.</p>' : ''}
         </div>`;
     })
     .join('');
@@ -392,7 +392,7 @@ function syncRoxzoneInputDisplay(div) {
   const venue = currentVenue();
   if (predictorState.roxPaceId === 'custom' && Number.isFinite(predictorState.roxCustomSec)) {
     $('roxzone-input').value = formatTime(predictorState.roxCustomSec);
-    $('venue-note').textContent = `${venue.note} · Custom Roxzone total is compared against the venue-adjusted target Roxzone.`;
+    $('venue-note').textContent = `${venue.note} · Custom transition time overrides the preset venue pace.`;
   } else {
     const base = currentRoxzoneBaseSec(div);
     const total = Math.max(120, Math.round(base + venue.offsetSec));
@@ -535,11 +535,11 @@ function renderPredictorSummaryAndBanners(pred, cmp) {
 
   const topBanner = $('top-gains-banner');
   if (cmp.top3.length === 0) {
-    topBanner.innerHTML = `<strong>Ahead across the board.</strong> Your splits beat ${targetLabelSummary()} in all ten components by ${formatRaceTime(Math.abs(cmp.totalDeltaSec))}.`;
+    topBanner.innerHTML = `<strong>Ahead across all ten events.</strong> You beat ${targetLabelSummary()} by ${formatRaceTime(Math.abs(cmp.totalDeltaSec))}.`;
   } else {
     const itemsText = cmp.top3.map((c) => `${c.name} (${formatSignedDelta(c.deltaSec)})`).join(', ');
     const shareText = cmp.totalDeltaSec > 0 ? ` (${cmp.top3SharePct}% of your gap to ${targetLabelSummary()})` : '';
-    topBanner.innerHTML = `<strong>Top ${cmp.top3.length} highest-leverage gains:</strong> Closing ${itemsText} recovers <strong>${formatRaceTime(cmp.top3SavingsSec)}</strong>${shareText}.`;
+    topBanner.innerHTML = `<strong>Biggest gains:</strong> Closing ${itemsText} saves <strong>${formatRaceTime(cmp.top3SavingsSec)}</strong>${shareText}.`;
   }
 
   let savedSec = 0;
@@ -552,7 +552,7 @@ function renderPredictorSummaryAndBanners(pred, cmp) {
   }
   const whatIf = $('whatif-banner');
   if (activeCount === 0) {
-    whatIf.innerHTML = `<strong>If you hit selected targets:</strong> Toggle <strong>Preview</strong> on any row below to project a combined finish time.`;
+    whatIf.innerHTML = `<strong>Preview targets:</strong> Select <strong>Preview</strong> on any row below to test hitting those splits.`;
   } else {
     const projected = Math.max(60, pred.totalSec - savedSec);
     const estPct = predictHyroxRace({
@@ -568,7 +568,7 @@ function renderPredictorSummaryAndBanners(pred, cmp) {
       roxzoneCustomSec: predictorState.selectedPreviewIds.has('roxzone') ? cmp.rankedComponents.find((r) => r.id === 'roxzone')?.targetSec ?? pred.roxzoneSec : pred.roxzoneSec,
     }).estimatedOverallPct;
     const changeLbl = savedSec >= 0 ? `−${formatRaceTime(savedSec)}` : `+${formatRaceTime(Math.abs(savedSec))}`;
-    whatIf.innerHTML = `<strong>If you hit ${activeCount} selected ${activeCount === 1 ? 'target' : 'targets'}:</strong> Projected finish <strong>${formatRaceTime(projected)}</strong> (${changeLbl} vs. current ${formatRaceTime(pred.totalSec)} &middot; Est. Top ${estPct}%).`;
+    whatIf.innerHTML = `<strong>Selected targets:</strong> Hitting ${activeCount} ${activeCount === 1 ? 'split' : 'splits'} drops your finish to <strong>${formatRaceTime(projected)}</strong> (${changeLbl} vs. ${formatRaceTime(pred.totalSec)} &middot; Est. Top ${estPct}%).`;
   }
 }
 
