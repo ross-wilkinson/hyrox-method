@@ -526,32 +526,63 @@ rect.prep { fill: var(--prep); }
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.32);
 }
 
-.spectrum-labels {
+.spectrum-cutoffs {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin-top: 10px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px 10px;
+  margin-top: 9px;
   font-size: 11.5px;
+  font-weight: 500;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
-  gap: 6px 8px;
 }
 
-.spectrum-labels > div {
-  min-width: 0;
+.spectrum-cutoffs > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
 }
 
-.spectrum-labels strong {
-  display: block;
-  font-size: 10.5px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  margin-bottom: 1px;
+.cutoffDot,
+.tierSwatch {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  flex: none;
+  border: 1px solid var(--border);
 }
 
-.lbl-red strong { color: var(--r); }
-.lbl-bronze strong { color: var(--bronze); }
-.lbl-silver strong { color: var(--silver); }
-.lbl-gold strong { color: var(--gold); }
+.tierLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 12.5px;
+  color: var(--fg-secondary);
+}
+
+.tierKeyItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+
+.tierKeyItem strong {
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.mdcLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 4px;
+}
 
 /* Borg 6–20 & CR10 anchor reference */
 .rpe-guide {
@@ -726,26 +757,65 @@ rect.prep { fill: var(--prep); }
   text-decoration: underline;
 }
 
-.siteFooterLinks {
+.footerProductGrid {
   list-style: none;
-  padding: 14px 0 0;
+  padding: 16px 0 0;
   margin: 0;
   border-top: 1px solid var(--border);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.footerProductCard {
   display: flex;
-  flex-wrap: wrap;
-  gap: 10px 24px;
-}
-
-.siteFooterLinks a {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--fg-secondary);
+  align-items: center;
+  gap: 11px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
   text-decoration: none;
-  transition: color 0.15s ease;
+  transition: border-color 0.15s ease, transform 0.12s ease;
 }
 
-.siteFooterLinks a:hover {
-  color: var(--accent);
+.footerProductCard:hover {
+  border-color: var(--accent);
+}
+
+.footerProductCard:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.footerProductIcon {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  flex: none;
+}
+
+.footerProductBody {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.footerProductName {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fg);
+  line-height: 1.25;
+}
+
+.footerProductDesc {
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 @media (max-width: 960px) {
@@ -754,6 +824,9 @@ rect.prep { fill: var(--prep); }
   }
   .standards-list {
     grid-template-columns: 1fr;
+  }
+  .footerProductGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -764,8 +837,12 @@ rect.prep { fill: var(--prep); }
 }
 
 @media (max-width: 640px) {
-  .spectrum-labels {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .spectrum-cutoffs {
+    gap: 4px 8px;
+    font-size: 11px;
+  }
+  .footerProductGrid {
+    grid-template-columns: 1fr;
   }
   .siteFooterInner {
     padding: 28px 16px 36px;

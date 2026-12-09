@@ -309,14 +309,37 @@ export function readiness({ outOfRange, rhrAboveBaselineBpm, pain }) {
 }
 
 /**
- * Is a change real? Only if it beats 1.5 × that athlete's typical error (manual §1.5, §5.4).
- * For timed stations lower is better, so a drop in time is an improvement.
+ * Is a change real?
+ * Two separate tests each carry Typical Error of Measurement (TE / SEM), so the standard deviation
+ * of the difference score is SD_diff = sqrt(2) * TE (~1.41 * TE). Casual 1.5x rules sit near
+ * SD_diff (~68% confidence) and are too noisy for confident individual decisions.
+ * Minimum Detectable Change at 95% confidence is MDC_95 = 1.96 * sqrt(2) * TE (~2.77 * TE).
+ *
+ * Three-tier interpretation:
+ * - |delta| < SD_diff (1.41 * TE): 'noise' (within typical day-to-day measurement noise)
+ * - SD_diff <= |delta| < MDC_95 (1.41–2.77 * TE): 'possible' (possible signal; confirm with repeat test)
+ * - |delta| >= MDC_95 (>= 2.77 * TE): 'better' or 'worse' (exceeds MDC_95)
  */
+export function sdDiff(typicalError) {
+  return Math.SQRT2 * typicalError;
+}
+
+export function mdc95(typicalError) {
+  return 1.96 * Math.SQRT2 * typicalError;
+}
+
 export function changeVerdict(baseline, today, typicalError, lowerIsBetter = true) {
   if (![baseline, today, typicalError].every((v) => Number.isFinite(v)) || typicalError <= 0) return { status: 'none' };
   const delta = today - baseline;
-  const threshold = 1.5 * typicalError;
-  if (Math.abs(delta) <= threshold) return { status: 'noise', delta, threshold };
+  const sd = sdDiff(typicalError);
+  const mdc = mdc95(typicalError);
+  const absDelta = Math.abs(delta);
   const improved = lowerIsBetter ? delta < 0 : delta > 0;
-  return { status: improved ? 'better' : 'worse', delta, threshold };
+  if (absDelta < sd) {
+    return { status: 'noise', delta, sdDiff: sd, mdc95: mdc, threshold: mdc };
+  }
+  if (absDelta < mdc) {
+    return { status: 'possible', direction: improved ? 'better' : 'worse', delta, sdDiff: sd, mdc95: mdc, threshold: mdc };
+  }
+  return { status: improved ? 'better' : 'worse', delta, sdDiff: sd, mdc95: mdc, threshold: mdc };
 }
