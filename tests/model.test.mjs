@@ -1,6 +1,19 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { NORWEGIAN_4X4, VO2_SESSION, changeVerdict, hrMaxToReserve, estimateHrMax, karvonen, readiness, zoneBands } from '../web/model.js';
+import {
+  NORWEGIAN_4X4,
+  STATION_STANDARDS,
+  VO2_SESSION,
+  changeVerdict,
+  estimateHrMax,
+  formatTime,
+  hrMaxToReserve,
+  karvonen,
+  parseTimeSeconds,
+  readiness,
+  stationStandardVerdict,
+  zoneBands,
+} from '../web/model.js';
 
 test('Karvonen and the HRmax estimate', () => {
   assert.equal(karvonen(50, 190, 0.5), 120);
@@ -35,22 +48,50 @@ test('VO2max session follows the manual: 3–5 min efforts at 1:1, warm-up and c
   assert.equal(VO2_SESSION.reduce((s, b) => s + b.minutes, 0), 56);
 });
 
-test('Norwegian 4x4 matches Helgerud 2007: 4 x 4 min at 90-95% HRmax, 3 min at 70% between', () => {
+test('Norwegian 4x4 matches Helgerud 2007 exactly: 10 min warm-up, 4x4 min + 3x3 min recovery, 3 min cool-down (38 min)', () => {
+  assert.equal(NORWEGIAN_4X4[0].minutes, 10);
+  assert.deepEqual(NORWEGIAN_4X4[0].hrMax, [0.7, 0.7]);
   const work = NORWEGIAN_4X4.filter((b) => b.kind === 'work');
   assert.equal(work.length, 4);
   for (const b of work) {
     assert.equal(b.minutes, 4);
     assert.deepEqual(b.hrMax, [0.9, 0.95]);
   }
-  const rec = NORWEGIAN_4X4.filter((b) => b.hrMax?.[0] === 0.7);
-  assert.equal(rec.length, 3);
-  for (const b of rec) assert.equal(b.minutes, 3);
-  assert.equal(NORWEGIAN_4X4.reduce((s, b) => s + b.minutes, 0), 45);
+  const easy = NORWEGIAN_4X4.filter((b) => b.kind === 'easy');
+  assert.equal(easy.length, 4); // 3 active recoveries + 1 cool-down
+  for (const b of easy) {
+    assert.equal(b.minutes, 3);
+    assert.deepEqual(b.hrMax, [0.7, 0.7]);
+  }
+  assert.equal(NORWEGIAN_4X4.reduce((s, b) => s + b.minutes, 0), 38);
 });
 
 test('%HRmax converts to %HRR', () => {
   assert.ok(Math.abs(hrMaxToReserve(55, 185, 0.9) - (166.5 - 55) / 130) < 1e-12);
   assert.equal(hrMaxToReserve(0, 200, 0.9), 0.9);
+});
+
+test('station time parser and formatter handle m:ss and raw seconds', () => {
+  assert.equal(parseTimeSeconds('4:14'), 254);
+  assert.equal(parseTimeSeconds('254'), 254);
+  assert.ok(Number.isNaN(parseTimeSeconds('4:60')));
+  assert.ok(Number.isNaN(parseTimeSeconds('')));
+  assert.equal(formatTime(254), '4:14');
+  assert.equal(formatTime(101), '1:41');
+});
+
+test('traffic-light station standards cover all 8 stations in both Open divisions', () => {
+  for (const div of ['open-men', 'open-women']) {
+    const list = STATION_STANDARDS[div];
+    assert.equal(list.length, 8);
+    for (const s of list) {
+      assert.ok(s.greenMax < s.amberMax);
+      assert.equal(stationStandardVerdict(s.greenMax, s).status, 'green');
+      assert.equal(stationStandardVerdict(s.greenMax + 1, s).status, 'amber');
+      assert.equal(stationStandardVerdict(s.amberMax, s).status, 'amber');
+      assert.equal(stationStandardVerdict(s.amberMax + 1, s).status, 'red');
+    }
+  }
 });
 
 test('readiness gate', () => {
