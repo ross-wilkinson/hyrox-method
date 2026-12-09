@@ -175,7 +175,9 @@ function buildStandard(id, name, spec, goldMax, medianSec) {
 }
 
 /**
- * HYROX Open division station standards (seconds):
+ * HYROX Open division standards (seconds):
+ * - Runs (8 × 1 km): entered as average 1 km race pace (8 km total = 8 × pace)
+ * - 8 Workout stations: total station split time
  * - Gold: 0–10% (<= goldMax)
  * - Silver: 10–20% (<= silverMax)
  * - Bronze: 20–30% (<= bronzeMax)
@@ -186,6 +188,7 @@ function buildStandard(id, name, spec, goldMax, medianSec) {
  */
 export const STATION_STANDARDS = {
   'open-men': [
+    buildStandard('runs', 'Runs (8 × 1 km)', 'Average 1 km pace · 8 km total', 257, 313),
     buildStandard('skierg', 'SkiErg, 1,000 m', 'Bodyweight', 254, 276),
     buildStandard('sled-push', 'Sled push, 50 m', '152 kg incl. sled', 145, 190),
     buildStandard('sled-pull', 'Sled pull, 50 m', '103 kg incl. sled', 226, 303),
@@ -196,6 +199,7 @@ export const STATION_STANDARDS = {
     buildStandard('wall-balls', 'Wall balls, 100 reps', '6 kg · 3.0 m target', 300, 435),
   ],
   'open-women': [
+    buildStandard('runs', 'Runs (8 × 1 km)', 'Average 1 km pace · 8 km total', 293, 351),
     buildStandard('skierg', 'SkiErg, 1,000 m', 'Bodyweight', 292, 319),
     buildStandard('sled-push', 'Sled push, 50 m', '102 kg incl. sled', 138, 178),
     buildStandard('sled-pull', 'Sled pull, 50 m', '78 kg incl. sled', 269, 352),
@@ -341,4 +345,316 @@ export function changeVerdict(baseline, today, typicalError, lowerIsBetter = tru
     return { status: 'possible', direction: improved ? 'better' : 'worse', delta, sdDiff: sd, mdc95: mdc, threshold: mdc };
   }
   return { status: improved ? 'better' : 'worse', delta, sdDiff: sd, mdc95: mdc, threshold: mdc };
+}
+
+/** Format race duration: h:mm:ss when >= 1 hour, otherwise m:ss. */
+export function formatRaceTime(seconds) {
+  const rounded = Math.max(0, Math.round(seconds));
+  const h = Math.floor(rounded / 3600);
+  const m = Math.floor((rounded % 3600) / 60);
+  const s = rounded % 60;
+  if (h > 0) {
+    return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  }
+  return `${m}:${String(s).padStart(2, '0')}`;
+}
+
+/** Format signed time difference: +m:ss, −m:ss, or 0:00. */
+export function formatSignedDelta(seconds) {
+  const rounded = Math.round(seconds);
+  if (rounded === 0) return '0:00';
+  const sign = rounded > 0 ? '+' : '−';
+  return `${sign}${formatRaceTime(Math.abs(rounded))}`;
+}
+
+/**
+ * RoxHype / GetHyro empirical Roxzone and overall finish benchmarks (seconds).
+ * Runs (8 × 1 km) use STATION_STANDARDS[division][0] ('runs') × 8.
+ */
+export const RACE_BENCHMARKS = {
+  'open-men': {
+    roxzone: { goldMax: 298, medianSec: 457 },
+    overall: { goldMax: 4211, medianSec: 5269 },
+  },
+  'open-women': {
+    roxzone: { goldMax: 331, medianSec: 492 },
+    overall: { goldMax: 4688, medianSec: 5768 },
+  },
+};
+
+export const VENUE_LAYOUTS = {
+  compact: { id: 'compact', label: 'Compact hall', offsetSec: -90, note: 'Shorter inner-venue corridors (−1:30)' },
+  typical: { id: 'typical', label: 'Typical venue', offsetSec: 0, note: 'Season-median Roxzone distance (0:00)' },
+  large: { id: 'large', label: 'Large hall', offsetSec: 120, note: 'Longer exhibition-hall chutes (+2:00)' },
+};
+
+export const ROXZONE_PACE_TIERS = {
+  fast: { id: 'fast', label: 'Fast · Top 15%', pct: 15 },
+  steady: { id: 'steady', label: 'Steady · Top 30%', pct: 30 },
+  typical: { id: 'typical', label: 'Typical · Median', pct: 50 },
+};
+
+export const COMPETITOR_PROFILES = {
+  'pure-runner': {
+    id: 'pure-runner',
+    name: 'Pure Runner',
+    description: 'Top-10% 8 km run pace and crisp transitions, paired with mid-pack sleds and carries.',
+    percentiles: {
+      runs: 10,
+      roxzone: 15,
+      skierg: 25,
+      row: 25,
+      bbj: 30,
+      'sled-push': 50,
+      'sled-pull': 50,
+      carry: 45,
+      lunges: 45,
+      'wall-balls': 45,
+    },
+  },
+  'strength-hybrid': {
+    id: 'strength-hybrid',
+    name: 'Strength Specialist',
+    description: 'Top 10–15% across sleds, carries, lunges, and wall balls, paired with near-median running.',
+    percentiles: {
+      'sled-push': 10,
+      'sled-pull': 10,
+      carry: 12,
+      lunges: 12,
+      'wall-balls': 15,
+      skierg: 25,
+      row: 20,
+      bbj: 30,
+      runs: 45,
+      roxzone: 35,
+    },
+  },
+  'balanced-podium': {
+    id: 'balanced-podium',
+    name: 'Balanced Contender',
+    description: 'Consistent Top-15% splits across running, Roxzone transitions, and all eight workout stations.',
+    percentiles: {
+      runs: 15,
+      roxzone: 15,
+      skierg: 15,
+      'sled-push': 15,
+      'sled-pull': 15,
+      bbj: 15,
+      row: 15,
+      carry: 15,
+      lunges: 15,
+      'wall-balls': 15,
+    },
+  },
+  'clean-transitions': {
+    id: 'clean-transitions',
+    name: 'Clean Transitions',
+    description: 'Field-median running and station splits paired with Top-12% Roxzone transition discipline.',
+    percentiles: {
+      runs: 50,
+      roxzone: 12,
+      skierg: 50,
+      'sled-push': 50,
+      'sled-pull': 50,
+      bbj: 50,
+      row: 50,
+      carry: 50,
+      lunges: 50,
+      'wall-balls': 50,
+    },
+  },
+};
+
+/**
+ * Acklam rational approximation of the inverse standard normal CDF Φ⁻¹(p) for 0 < p < 1.
+ * Error < 1.15e-9 across the entire open unit interval.
+ */
+export function invNorm(p) {
+  if (!(p > 0 && p < 1)) return NaN;
+  const a = [-3.969683028665376e1, 2.209460984245205e2, -2.759285104469687e2, 1.38357751867269e2, -3.066479806614716e1, 2.506628277459239];
+  const b = [-5.447609879822406e1, 1.615858368580409e2, -1.556989798598866e2, 6.680131188771972e1, -1.328068155288572e1];
+  const c = [-7.784894002430293e-3, -3.223964580411365e-1, -2.400758277161838, -2.549732539343734, 4.374664141464968, 2.938163982698783];
+  const d = [7.784695709041462e-3, 3.224671290700398e-1, 2.445134137142996, 3.754408661907416];
+  const plow = 0.02425;
+  const phigh = 1 - plow;
+  if (p < plow) {
+    const q = Math.sqrt(-2 * Math.log(p));
+    return (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1);
+  }
+  if (p <= phigh) {
+    const q = p - 0.5;
+    const r = q * q;
+    return ((((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q) / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1);
+  }
+  const q = Math.sqrt(-2 * Math.log(1 - p));
+  return -(((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1);
+}
+
+const INV_NORM_90 = invNorm(0.9);
+
+function erf(x) {
+  const sign = x < 0 ? -1 : 1;
+  const ax = Math.abs(x);
+  const t = 1 / (1 + 0.3275911 * ax);
+  const y = 1 - (((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t) * Math.exp(-ax * ax);
+  return sign * y;
+}
+
+/**
+ * Derive split seconds at a top-pct percentile (e.g. 10 = Top 10%, 50 = Median),
+ * clamped smoothly to [5, 85] and calibrated to match goldMax (10%), silverMax (20%),
+ * bronzeMax (30%), and medianSec (50%).
+ */
+export function splitAtPercentile(anchor, pct) {
+  const clampedPct = Math.max(5, Math.min(85, Number(pct)));
+  const z = invNorm(1 - clampedPct / 100);
+  const sigma = (anchor.medianSec - anchor.goldMax) / INV_NORM_90;
+  return Math.max(10, Math.round(anchor.medianSec - z * sigma));
+}
+
+/** Estimate top-field percentile (1..99) for an observed split against a { goldMax, medianSec } anchor. */
+export function estimatedPercentile(seconds, anchor) {
+  if (!Number.isFinite(seconds) || seconds <= 0) return 50;
+  const sigma = (anchor.medianSec - anchor.goldMax) / INV_NORM_90;
+  const z = (anchor.medianSec - seconds) / sigma;
+  const cdf = 0.5 * (1 + erf(z / Math.SQRT2));
+  return Math.max(1, Math.min(99, Math.round((1 - cdf) * 100)));
+}
+
+/**
+ * Build a complete 10-component target split map (total 8 km run + 8 stations + venue-adjusted Roxzone).
+ */
+export function buildTargetProfile({
+  division,
+  mode = 'percentile',
+  targetPct = 20,
+  archetypeId = 'balanced-podium',
+  customTargetSeconds = null,
+  venueOffsetSec = 0,
+}) {
+  const standards = STATION_STANDARDS[division];
+  const roxAnchor = RACE_BENCHMARKS[division].roxzone;
+  const archetype = COMPETITOR_PROFILES[archetypeId] || COMPETITOR_PROFILES['balanced-podium'];
+  const components = {};
+
+  for (const std of standards) {
+    if (mode === 'custom' && customTargetSeconds && Number.isFinite(customTargetSeconds[std.id])) {
+      components[std.id] = std.id === 'runs'
+        ? Math.round(customTargetSeconds.runs)
+        : Math.round(customTargetSeconds[std.id]);
+    } else {
+      const pct = mode === 'archetype' ? (archetype.percentiles[std.id] ?? 20) : targetPct;
+      const singleSec = splitAtPercentile(std, pct);
+      components[std.id] = std.id === 'runs' ? singleSec * 8 : singleSec;
+    }
+  }
+
+  if (mode === 'custom' && customTargetSeconds && Number.isFinite(customTargetSeconds.roxzone)) {
+    components.roxzone = Math.max(120, Math.round(customTargetSeconds.roxzone));
+  } else {
+    const roxPct = mode === 'archetype' ? (archetype.percentiles.roxzone ?? 20) : targetPct;
+    components.roxzone = Math.max(120, Math.round(splitAtPercentile(roxAnchor, roxPct) + venueOffsetSec));
+  }
+
+  return components;
+}
+
+/**
+ * Predict total HYROX finish time and composition shares from 8 workout stations,
+ * average 1 km running pace, and venue-adjusted (or custom) Roxzone time.
+ */
+export function predictHyroxRace({
+  division,
+  stationSeconds,
+  runPaceSec,
+  roxzoneBaseSec,
+  venueOffsetSec = 0,
+  roxzoneCustomSec = null,
+}) {
+  const standards = STATION_STANDARDS[division];
+  const components = {};
+  let stationsTotalSec = 0;
+
+  for (const std of standards) {
+    if (std.id === 'runs') continue;
+    const val = Math.max(1, Math.round(stationSeconds[std.id] ?? std.bronzeMax));
+    components[std.id] = val;
+    stationsTotalSec += val;
+  }
+
+  const pace = Math.max(1, Math.round(runPaceSec));
+  const run8kSec = pace * 8;
+  components.runs = run8kSec;
+
+  const isCustomRoxzone = Number.isFinite(roxzoneCustomSec) && roxzoneCustomSec > 0;
+  const roxzoneSec = isCustomRoxzone
+    ? Math.max(60, Math.round(roxzoneCustomSec))
+    : Math.max(120, Math.round(roxzoneBaseSec + venueOffsetSec));
+  components.roxzone = roxzoneSec;
+
+  const totalSec = run8kSec + stationsTotalSec + roxzoneSec;
+  const runPct = Math.round((run8kSec / totalSec) * 100);
+  const stationsPct = Math.round((stationsTotalSec / totalSec) * 100);
+  const roxzonePct = Math.max(0, 100 - runPct - stationsPct);
+
+  return {
+    runPaceSec: pace,
+    run8kSec,
+    stationsTotalSec,
+    roxzoneSec,
+    isCustomRoxzone,
+    totalSec,
+    shares: { runPct, stationsPct, roxzonePct },
+    estimatedOverallPct: estimatedPercentile(totalSec, RACE_BENCHMARKS[division].overall),
+    components,
+  };
+}
+
+/**
+ * Compare user's 10 race components against a 10-component target profile.
+ * Ranks components descending by time available to gain (deltaSec = userSec - targetSec).
+ */
+export function compareRaceToTarget({ division, userComponents, targetComponents }) {
+  const standards = STATION_STANDARDS[division];
+  const entries = [
+    ...standards.map((s) => ({ id: s.id, name: s.name, isRun: s.id === 'runs' })),
+    { id: 'roxzone', name: 'Roxzone (transitions)', isRun: false },
+  ];
+
+  let userTotalSec = 0;
+  let targetTotalSec = 0;
+  const rows = entries.map((entry, idx) => {
+    const userSec = Math.round(userComponents[entry.id] ?? 0);
+    const targetSec = Math.round(targetComponents[entry.id] ?? 0);
+    userTotalSec += userSec;
+    targetTotalSec += targetSec;
+    return {
+      ...entry,
+      order: idx,
+      userSec,
+      targetSec,
+      deltaSec: userSec - targetSec,
+    };
+  });
+
+  const rankedComponents = [...rows].sort((a, b) => (b.deltaSec !== a.deltaSec ? b.deltaSec - a.deltaSec : a.order - b.order));
+  const totalDeltaSec = userTotalSec - targetTotalSec;
+  const positiveGaps = rankedComponents.filter((c) => c.deltaSec > 0);
+  const top3 = positiveGaps.slice(0, 3);
+  const top3SavingsSec = top3.reduce((s, c) => s + c.deltaSec, 0);
+  const top3SharePct = totalDeltaSec > 0
+    ? Math.min(100, Math.round((top3SavingsSec / totalDeltaSec) * 100))
+    : positiveGaps.length > 0
+      ? Math.round((top3SavingsSec / positiveGaps.reduce((s, c) => s + c.deltaSec, 0)) * 100)
+      : 0;
+
+  return {
+    userTotalSec,
+    targetTotalSec,
+    totalDeltaSec,
+    rankedComponents,
+    top3,
+    top3SavingsSec,
+    top3SharePct,
+  };
 }
