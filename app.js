@@ -184,12 +184,11 @@ function renderZones(a, bands) {
     <thead>
       <tr>
         <th>Zone</th>
-        <th>%HRR<br /><span class="muted">Karvonen reserve</span></th>
-        <th>&approx; %HRmax<br /><span class="muted">For your HR<sub>rest</sub></span></th>
         <th>Heart rate</th>
-        <th>Borg 6–20 RPE<br /><span class="muted">Linear · 6 (None) – 20 (Max)</span></th>
-        <th>Borg CR10<br /><span class="muted">Ratio · 0 (Nothing) – 10+ (Max)</span></th>
-        <th>What it builds</th>
+        <th>%HRR</th>
+        <th>%HRmax</th>
+        <th>Borg 6–20<br /><span class="muted">6 (None) – 20 (Max)</span></th>
+        <th>Borg CR10<br /><span class="muted">0 (Nothing) – 10+ (Max)</span></th>
       </tr>
     </thead>
     <tbody>${bands
@@ -199,13 +198,15 @@ function renderZones(a, bands) {
         const loMaxPct = Math.round((z.loBpm / a.hrMax) * 100);
         const hiMaxPct = Math.round((z.hiBpm / a.hrMax) * 100);
         return `<tr>
-          <th scope="row"><span class="zoneTag"><span class="zoneDot ${z.id.toLowerCase()}" aria-hidden="true"></span><span>${z.id} <span class="muted">${z.name}</span></span></span></th>
+          <th scope="row">
+            <span class="zoneTag"><span class="zoneDot ${z.id.toLowerCase()}" aria-hidden="true"></span><span>${z.id} <span class="muted">${z.name}</span></span></span>
+            <p class="zone-desc">${z.aim}</p>
+          </th>
+          <td class="num"><strong>${bpm(z.loBpm)}–${bpm(z.hiBpm)} bpm</strong></td>
           <td class="num"><strong>${loPct}–${hiPct}%</strong></td>
-          <td class="num">${loMaxPct}–${hiMaxPct}%</td>
-          <td class="num">${bpm(z.loBpm)}–${bpm(z.hiBpm)} bpm</td>
+          <td class="num muted">${loMaxPct}–${hiMaxPct}%</td>
           <td><strong class="num">${z.borg}</strong><br /><span class="muted">${z.borgAnchor}</span></td>
           <td><strong class="num">${z.cr10}</strong><br /><span class="muted">${z.cr10Anchor}</span></td>
-          <td>${z.aim}</td>
         </tr>`;
       })
       .join('')}</tbody>`;
