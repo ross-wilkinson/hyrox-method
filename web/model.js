@@ -39,21 +39,6 @@ export function zoneBands(hrRest, hrMax, thresholdHr = null) {
 }
 
 /**
- * A Z5 VO2max session built only from the manual's rules: RAMP warm-up 8–15 min and a primer of
- * strides 3–8 min (§9.3), work of 3–5 min at 1:1 in Z5 (§3), and a Z1 cool-down of 5–15 min (§9.3).
- * Each block names the zone it targets, so the bpm come from the athlete's own zone table.
- */
-export const VO2_SESSION = [
-  { label: 'RAMP warm-up', minutes: 10, kind: 'prep', zone: null },
-  { label: 'Primer: strides', minutes: 4, kind: 'prep', zone: null },
-  ...[1, 2, 3, 4].flatMap((n) => [
-    { label: `Effort ${n}`, minutes: 4, kind: 'work', zone: 'Z5' },
-    { label: 'Recovery', minutes: 4, kind: 'easy', zone: 'Z1' },
-  ]),
-  { label: 'Cool-down', minutes: 10, kind: 'easy', zone: 'Z1' },
-];
-
-/**
  * The Norwegian 4×4 as published by Helgerud et al. (Med Sci Sports Exerc 2007;39(4):665–671):
  * 10-min warm-up at 70% HRmax, four 4-min efforts at 90–95% HRmax separated by 3-min active
  * resting periods at 70% HRmax, and a 3-min cool-down at 70% HRmax (38 min total).
@@ -72,38 +57,48 @@ export function hrMaxToReserve(hrRest, hrMax, fraction) {
   return (fraction * hrMax - hrRest) / (hrMax - hrRest);
 }
 
-/** Quality gate for Z5 VO2max work (manual §9.4). */
-export const VO2_GATE = { fraction: 0.88, withinSeconds: 90, consecutiveReps: 2 };
+/**
+ * Normal-quantile ratio Φ⁻¹(0.75) / Φ⁻¹(0.90) = 0.6745 / 1.2816 = 0.5263,
+ * used to place the Silver (Top 25%) boundary consistently between RoxHype's
+ * published Gold (Top 10%) and Bronze (50th percentile / median) splits.
+ */
+const QUARTILE_TO_DECILE = 0.6745 / 1.2816;
+
+function buildStandard(id, name, spec, goldMax, bronzeMax) {
+  const silverMax = Math.round(bronzeMax - QUARTILE_TO_DECILE * (bronzeMax - goldMax));
+  return { id, name, spec, goldMax, silverMax, bronzeMax };
+}
 
 /**
  * HYROX Open division station standards (seconds):
- * - greenMax: Top 10% benchmark (strong)
- * - amberMax: Typical / median split (developing)
- * - slower than amberMax: Priority focus (red)
+ * - Gold: Top 10% (<= goldMax)
+ * - Silver: 10–25% (<= silverMax)
+ * - Bronze: 25–50% / median (<= bronzeMax)
+ * - Priority (Red): 50–100% / slower than median (> bronzeMax)
  *
- * Source: RoxHype global Open race-result aggregates (177,264+ Open Men and 100,281+ Open Women
+ * Source: RoxHype global Open race-result aggregates (177,264+ Men Open and 100,281+ Women Open
  * finishes); weights and distances from the HYROX 2025/26 Singles Rulebook R1, section 9.
  */
 export const STATION_STANDARDS = {
   'open-men': [
-    { id: 'skierg', name: 'SkiErg, 1,000 m', spec: 'Bodyweight', greenMax: 254, amberMax: 276 },
-    { id: 'sled-push', name: 'Sled push, 50 m', spec: '152 kg incl. sled', greenMax: 145, amberMax: 190 },
-    { id: 'sled-pull', name: 'Sled pull, 50 m', spec: '103 kg incl. sled', greenMax: 226, amberMax: 303 },
-    { id: 'bbj', name: 'Burpee broad jumps, 80 m', spec: 'Bodyweight', greenMax: 234, amberMax: 338 },
-    { id: 'row', name: 'Rowing, 1,000 m', spec: 'Bodyweight', greenMax: 265, amberMax: 295 },
-    { id: 'carry', name: 'Farmers carry, 200 m', spec: '2 × 24 kg', greenMax: 101, amberMax: 133 },
-    { id: 'lunges', name: 'Sandbag lunges, 100 m', spec: '20 kg', greenMax: 234, amberMax: 322 },
-    { id: 'wall-balls', name: 'Wall balls, 100 reps', spec: '6 kg · 3.0 m target', greenMax: 300, amberMax: 435 },
+    buildStandard('skierg', 'SkiErg, 1,000 m', 'Bodyweight', 254, 276),
+    buildStandard('sled-push', 'Sled push, 50 m', '152 kg incl. sled', 145, 190),
+    buildStandard('sled-pull', 'Sled pull, 50 m', '103 kg incl. sled', 226, 303),
+    buildStandard('bbj', 'Burpee broad jumps, 80 m', 'Bodyweight', 234, 338),
+    buildStandard('row', 'Rowing, 1,000 m', 'Bodyweight', 265, 295),
+    buildStandard('carry', 'Farmers carry, 200 m', '2 × 24 kg', 101, 133),
+    buildStandard('lunges', 'Sandbag lunges, 100 m', '20 kg', 234, 322),
+    buildStandard('wall-balls', 'Wall balls, 100 reps', '6 kg · 3.0 m target', 300, 435),
   ],
   'open-women': [
-    { id: 'skierg', name: 'SkiErg, 1,000 m', spec: 'Bodyweight', greenMax: 292, amberMax: 319 },
-    { id: 'sled-push', name: 'Sled push, 50 m', spec: '102 kg incl. sled', greenMax: 138, amberMax: 178 },
-    { id: 'sled-pull', name: 'Sled pull, 50 m', spec: '78 kg incl. sled', greenMax: 269, amberMax: 352 },
-    { id: 'bbj', name: 'Burpee broad jumps, 80 m', spec: 'Bodyweight', greenMax: 287, amberMax: 408 },
-    { id: 'row', name: 'Rowing, 1,000 m', spec: 'Bodyweight', greenMax: 302, amberMax: 333 },
-    { id: 'carry', name: 'Farmers carry, 200 m', spec: '2 × 16 kg', greenMax: 113, amberMax: 141 },
-    { id: 'lunges', name: 'Sandbag lunges, 100 m', spec: '10 kg', greenMax: 232, amberMax: 316 },
-    { id: 'wall-balls', name: 'Wall balls, 100 reps', spec: '4 kg · 2.7 m target', greenMax: 294, amberMax: 414 },
+    buildStandard('skierg', 'SkiErg, 1,000 m', 'Bodyweight', 292, 319),
+    buildStandard('sled-push', 'Sled push, 50 m', '102 kg incl. sled', 138, 178),
+    buildStandard('sled-pull', 'Sled pull, 50 m', '78 kg incl. sled', 269, 352),
+    buildStandard('bbj', 'Burpee broad jumps, 80 m', 'Bodyweight', 287, 408),
+    buildStandard('row', 'Rowing, 1,000 m', 'Bodyweight', 302, 333),
+    buildStandard('carry', 'Farmers carry, 200 m', '2 × 16 kg', 113, 141),
+    buildStandard('lunges', 'Sandbag lunges, 100 m', '10 kg', 232, 316),
+    buildStandard('wall-balls', 'Wall balls, 100 reps', '4 kg · 2.7 m target', 294, 414),
   ],
 };
 
@@ -134,20 +129,24 @@ export function formatTime(seconds) {
 }
 
 /**
- * Classify a station split against traffic-light standards (lower time is better):
- * - green: at or faster than Top 10% (<= greenMax)
- * - amber: between Top 10% and Typical/Median (<= amberMax)
- * - red: slower than Typical/Median (> amberMax)
+ * Classify a station split into Gold / Silver / Bronze / Priority (lower time is better):
+ * - gold: Top 10% (<= goldMax)
+ * - silver: 10–25% (<= silverMax)
+ * - bronze: 25–50% / meets median standard (<= bronzeMax)
+ * - red (Priority): 50–100% / below Bronze target (> bronzeMax)
  */
-export function stationStandardVerdict(seconds, { greenMax, amberMax }) {
+export function stationStandardVerdict(seconds, { goldMax, silverMax, bronzeMax }) {
   if (!Number.isFinite(seconds) || seconds <= 0) return { status: 'none' };
-  if (seconds <= greenMax) {
-    return { status: 'green', label: 'Strong (Top 10%)', gapToNext: 0 };
+  if (seconds <= goldMax) {
+    return { status: 'gold', label: 'Gold · Top 10%', gapToNext: 0 };
   }
-  if (seconds <= amberMax) {
-    return { status: 'amber', label: 'Developing (Top 50%)', gapToNext: seconds - greenMax, nextTier: 'Top 10%' };
+  if (seconds <= silverMax) {
+    return { status: 'silver', label: 'Silver · Top 25%', gapToNext: seconds - goldMax, nextTier: 'Gold' };
   }
-  return { status: 'red', label: 'Priority', gapToNext: seconds - amberMax, nextTier: 'median' };
+  if (seconds <= bronzeMax) {
+    return { status: 'bronze', label: 'Bronze · Top 50%', gapToNext: seconds - silverMax, nextTier: 'Silver' };
+  }
+  return { status: 'red', label: 'Priority · Below Bronze', gapToNext: seconds - bronzeMax, nextTier: 'Bronze' };
 }
 
 /**

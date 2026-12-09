@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import {
   NORWEGIAN_4X4,
   STATION_STANDARDS,
-  VO2_SESSION,
   changeVerdict,
   estimateHrMax,
   formatTime,
@@ -34,20 +33,6 @@ test('a measured threshold becomes the Z3/Z4 boundary', () => {
   assert.ok(Math.abs(z[4].loBpm - (165 + 0.52 * 20)) < 1e-9);
 });
 
-test('VO2max session follows the manual: 3–5 min efforts at 1:1, warm-up and cool-down in range', () => {
-  const work = VO2_SESSION.filter((b) => b.kind === 'work');
-  assert.equal(work.length, 4);
-  for (const [i, b] of VO2_SESSION.entries()) {
-    if (b.kind !== 'work') continue;
-    assert.ok(b.minutes >= 3 && b.minutes <= 5);
-    assert.equal(b.zone, 'Z5');
-    assert.equal(VO2_SESSION[i + 1].minutes, b.minutes);
-  }
-  assert.ok(VO2_SESSION[0].minutes >= 8 && VO2_SESSION[0].minutes <= 15);
-  assert.ok(VO2_SESSION.at(-1).minutes >= 5 && VO2_SESSION.at(-1).minutes <= 15);
-  assert.equal(VO2_SESSION.reduce((s, b) => s + b.minutes, 0), 56);
-});
-
 test('Norwegian 4x4 matches Helgerud 2007 exactly: 10 min warm-up, 4x4 min + 3x3 min recovery, 3 min cool-down (38 min)', () => {
   assert.equal(NORWEGIAN_4X4[0].minutes, 10);
   assert.deepEqual(NORWEGIAN_4X4[0].hrMax, [0.7, 0.7]);
@@ -58,7 +43,7 @@ test('Norwegian 4x4 matches Helgerud 2007 exactly: 10 min warm-up, 4x4 min + 3x3
     assert.deepEqual(b.hrMax, [0.9, 0.95]);
   }
   const easy = NORWEGIAN_4X4.filter((b) => b.kind === 'easy');
-  assert.equal(easy.length, 4); // 3 active recoveries + 1 cool-down
+  assert.equal(easy.length, 4);
   for (const b of easy) {
     assert.equal(b.minutes, 3);
     assert.deepEqual(b.hrMax, [0.7, 0.7]);
@@ -80,16 +65,18 @@ test('station time parser and formatter handle m:ss and raw seconds', () => {
   assert.equal(formatTime(101), '1:41');
 });
 
-test('traffic-light station standards cover all 8 stations in both Open divisions', () => {
+test('Gold / Silver / Bronze / Priority station standards cover all 8 stations in both Open divisions', () => {
   for (const div of ['open-men', 'open-women']) {
     const list = STATION_STANDARDS[div];
     assert.equal(list.length, 8);
     for (const s of list) {
-      assert.ok(s.greenMax < s.amberMax);
-      assert.equal(stationStandardVerdict(s.greenMax, s).status, 'green');
-      assert.equal(stationStandardVerdict(s.greenMax + 1, s).status, 'amber');
-      assert.equal(stationStandardVerdict(s.amberMax, s).status, 'amber');
-      assert.equal(stationStandardVerdict(s.amberMax + 1, s).status, 'red');
+      assert.ok(s.goldMax < s.silverMax && s.silverMax < s.bronzeMax);
+      assert.equal(stationStandardVerdict(s.goldMax, s).status, 'gold');
+      assert.equal(stationStandardVerdict(s.goldMax + 1, s).status, 'silver');
+      assert.equal(stationStandardVerdict(s.silverMax, s).status, 'silver');
+      assert.equal(stationStandardVerdict(s.silverMax + 1, s).status, 'bronze');
+      assert.equal(stationStandardVerdict(s.bronzeMax, s).status, 'bronze');
+      assert.equal(stationStandardVerdict(s.bronzeMax + 1, s).status, 'red');
     }
   }
 });

@@ -1,13 +1,10 @@
 import {
   NORWEGIAN_4X4,
   STATION_STANDARDS,
-  VO2_GATE,
-  VO2_SESSION,
   changeVerdict,
   estimateHrMax,
   formatTime,
   hrMaxToReserve,
-  karvonen,
   parseTimeSeconds,
   readiness,
   stationStandardVerdict,
@@ -29,9 +26,10 @@ const LIGHT = {
   worse: { icon: '▼', label: 'Real decline', cls: 'red' },
   none: { icon: '', label: '—', cls: '' },
 };
-const STD_LIGHT = {
-  green: { icon: '●', cls: 'green' },
-  amber: { icon: '◆', cls: 'amber' },
+const TIER_BADGE = {
+  gold: { icon: '★', cls: 'gold' },
+  silver: { icon: '●', cls: 'silver' },
+  bronze: { icon: '◆', cls: 'bronze' },
   red: { icon: '■', cls: 'red' },
   none: { icon: '', cls: '' },
 };
@@ -41,10 +39,11 @@ const READY = {
   red: { icon: '■', label: 'Red' },
 };
 
-// Keep user-entered splits when switching between Men Open and Women Open.
+// Pre-populate four worked examples across Gold, Silver, Bronze, and Priority so the board reads clearly on first load.
 const userSplits = {
   skierg: '4:10',
-  'sled-push': '2:45',
+  'sled-push': '2:40',
+  row: '4:50',
   'wall-balls': '7:40',
 };
 
@@ -75,12 +74,9 @@ function renderZones(a) {
 const pct = (f) => `${Math.round(f * 100)}%`;
 
 function renderSession(a) {
-  const bands = Object.fromEntries(zoneBands(a.hrRest, a.hrMax, a.threshold).map((z) => [z.id, z]));
-  const range = (id) => `${bpm(bands[id].loBpm)}–${bpm(bands[id].hiBpm)}`;
   const ofMax = ([lo, hi]) => (lo === hi ? `${bpm(lo * a.hrMax)}` : `${bpm(lo * a.hrMax)}–${bpm(hi * a.hrMax)}`);
-  const target = (b) => (b.zone ? range(b.zone) : b.hrMax ? ofMax(b.hrMax) : '');
-  const norwegian = document.querySelector('input[name="session"]:checked')?.value !== 'manual';
-  const session = norwegian ? NORWEGIAN_4X4 : VO2_SESSION;
+  const target = (b) => (b.hrMax ? ofMax(b.hrMax) : '');
+  const session = NORWEGIAN_4X4;
   const total = session.reduce((s, b) => s + b.minutes, 0);
   const W = 900, H = 150, L = 8, R = 8, top = 34, barH = 64;
   const scale = (W - L - R) / total;
@@ -101,25 +97,16 @@ function renderSession(a) {
   const ticks = edges
     .map((m) => `<text class="tick" x="${L + m * scale}" y="${top + barH + 20}" text-anchor="${m === 0 ? 'start' : m === total ? 'end' : 'middle'}">${m} min</text>`)
     .join('');
-  const aria = norwegian
-    ? `${total}-minute session: 10-minute warm-up at 70% of maximum heart rate, four 4-minute efforts at 90 to 95% of maximum heart rate with 3 minutes of active recovery at 70% between them, then a 3-minute cool-down at 70%`
-    : `${total}-minute session: 10-minute warm-up, 4 minutes of strides, four 4-minute Zone 5 efforts each followed by 4 minutes in Zone 1, then a 10-minute cool-down`;
+  const aria = `${total}-minute session: 10-minute warm-up at 70% of maximum heart rate, four 4-minute efforts at 90 to 95% of maximum heart rate with 3 minutes of active recovery at 70% between them, then a 3-minute cool-down at 70%`;
   $('fxf').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${aria}">${blocks}${ticks}</svg>`;
-  if (norwegian) {
-    const lo = hrMaxToReserve(a.hrRest, a.hrMax, 0.9), hi = hrMaxToReserve(a.hrRest, a.hrMax, 0.95);
-    const where = lo >= 0.88 ? 'inside Zone 5' : 'just below Zone 5';
-    $('fxf-legend').innerHTML = `
-      <li><span class="sw work"></span>Effort: 4 min at 90–95% of max, ${ofMax([0.9, 0.95])} bpm</li>
-      <li><span class="sw easy"></span>Active recovery &amp; cool-down: 3 min at 70% of max, about ${ofMax([0.7, 0.7])} bpm</li>
-      <li><span class="sw prep"></span>Warm-up: 10 min at 70% of max, about ${ofMax([0.7, 0.7])} bpm</li>`;
-    $('fxf-note').innerHTML = `<strong>Where it comes from.</strong> In Helgerud and colleagues (<em>Med Sci Sports Exerc</em>, 2007), 40 moderately trained men ran this exact 38-minute session (10 min warm-up, 4 × 4 min with 3 × 3 min active breaks, and a 3 min cool-down) three times a week for eight weeks. Their VO2max rose 7.2%, more than with steady running of the same total work. For you, 90–95% of max is ${Math.round(lo * 100)}–${pct(hi)} of your reserve, so the low end sits ${where}.`;
-  } else {
-    $('fxf-legend').innerHTML = `
-      <li><span class="sw work"></span>Effort: 4 min in Zone 5, ${range('Z5')} bpm</li>
-      <li><span class="sw easy"></span>Recovery and cool-down: Zone 1, ${range('Z1')} bpm</li>
-      <li><span class="sw prep"></span>Warm-up and strides: no heart-rate target</li>`;
-    $('fxf-note').innerHTML = `<strong>The quality gate.</strong> Stop the set if heart rate fails to reach ${bpm(karvonen(a.hrRest, a.hrMax, VO2_GATE.fraction))} bpm (88% of reserve) within ${VO2_GATE.withinSeconds} seconds on two efforts in a row.`;
-  }
+
+  const lo = hrMaxToReserve(a.hrRest, a.hrMax, 0.9), hi = hrMaxToReserve(a.hrRest, a.hrMax, 0.95);
+  const where = lo >= 0.88 ? 'inside Zone 5' : 'just below Zone 5';
+  $('fxf-legend').innerHTML = `
+    <li><span class="sw work"></span>Effort: 4 min at 90–95% of max, ${ofMax([0.9, 0.95])} bpm</li>
+    <li><span class="sw easy"></span>Active recovery &amp; cool-down: 3 min at 70% of max, about ${ofMax([0.7, 0.7])} bpm</li>
+    <li><span class="sw prep"></span>Warm-up: 10 min at 70% of max, about ${ofMax([0.7, 0.7])} bpm</li>`;
+  $('fxf-note').innerHTML = `<strong>Where it comes from.</strong> In Helgerud and colleagues (<em>Med Sci Sports Exerc</em>, 2007), 40 moderately trained men ran this exact 38-minute session (10 min warm-up, 4 × 4 min with 3 × 3 min active breaks, and a 3 min cool-down) three times a week for eight weeks. Their VO2max rose 7.2%, more than with steady running of the same total work. For you, 90–95% of max is ${Math.round(lo * 100)}–${pct(hi)} of your reserve, so the low end sits ${where}.`;
 }
 
 function currentDivision() {
@@ -132,20 +119,22 @@ function buildStandardsBoard() {
     <thead>
       <tr>
         <th>Station</th>
-        <th>Green (Top 10%)</th>
-        <th>Amber (Top 50%)</th>
-        <th>Red (Priority)</th>
+        <th>Gold (Top 10%)</th>
+        <th>Silver (10–25%)</th>
+        <th>Bronze (25–50%)</th>
+        <th>Priority (&gt;50%)</th>
         <th>Your split</th>
-        <th>Standing</th>
+        <th>Tier</th>
       </tr>
     </thead>
     <tbody>${rows
       .map(
         (s) => `<tr>
           <th scope="row">${s.name}<br /><span class="muted">${s.spec}</span></th>
-          <td class="num">&le; ${formatTime(s.greenMax)}</td>
-          <td class="num">${formatTime(s.greenMax + 1)}–${formatTime(s.amberMax)}</td>
-          <td class="num">&gt; ${formatTime(s.amberMax)}</td>
+          <td class="num">&le; ${formatTime(s.goldMax)}</td>
+          <td class="num">${formatTime(s.goldMax + 1)}–${formatTime(s.silverMax)}</td>
+          <td class="num">${formatTime(s.silverMax + 1)}–${formatTime(s.bronzeMax)}</td>
+          <td class="num">&gt; ${formatTime(s.bronzeMax)}</td>
           <td><input aria-label="${s.name} split" data-std="${s.id}" type="text" inputmode="numeric" placeholder="m:ss" value="${userSplits[s.id] ?? ''}" /></td>
           <td id="std-${s.id}" class="verdict-cell"></td>
         </tr>`,
@@ -168,7 +157,7 @@ function renderStandardsVerdicts() {
       cell.innerHTML = raw.trim() ? '<span class="muted">Use m:ss or seconds</span>' : '—';
       continue;
     }
-    const l = STD_LIGHT[v.status];
+    const l = TIER_BADGE[v.status];
     const gap = v.gapToNext > 0 ? ` <span class="muted">+${Math.round(v.gapToNext)} s to ${v.nextTier}</span>` : '';
     cell.innerHTML = `<span class="pill ${l.cls}"><span aria-hidden="true">${l.icon}</span> ${v.label}</span>${gap}`;
   }
@@ -192,7 +181,6 @@ function buildBoard() {
         <td><input aria-label="${name} typical error" data-i="${i}" data-f="e" type="number" min="0" /></td>
         <td id="v${i}" class="verdict-cell"></td></tr>`,
     ).join('')}</tbody>`;
-  // One worked example so the board isn't empty on first view.
   const ex = { b: 300, t: 288, e: 5 };
   for (const [f, v] of Object.entries(ex)) document.querySelector(`[data-i="1"][data-f="${f}"]`).value = v;
 }
@@ -219,7 +207,6 @@ function renderAll() {
 buildStandardsBoard();
 buildBoard();
 $('zone-form').addEventListener('input', renderAll);
-$('session-pick').addEventListener('change', renderAll);
 $('division-pick').addEventListener('change', buildStandardsBoard);
 $('standards-board').addEventListener('input', renderStandardsVerdicts);
 $('ready-form').addEventListener('input', renderReadiness);
