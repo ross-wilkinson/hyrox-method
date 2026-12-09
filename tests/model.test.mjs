@@ -94,15 +94,15 @@ test('Gold (0–10%) / Silver (10–20%) / Bronze (20–30%) / Priority (30–10
       assert.equal(stationStandardVerdict(s.silverMax + 1, s).status, 'bronze');
       assert.equal(stationStandardVerdict(s.bronzeMax, s).status, 'bronze');
       assert.equal(stationStandardVerdict(s.bronzeMax + 1, s).status, 'red');
-      // Verify spectrum slider anchor boundaries at 0, 250, 500, 750, 1000
+      // Verify proportional 70/10/10/10 spectrum slider anchor boundaries at 0, 700, 800, 900, 1000
       assert.equal(sliderPosToSeconds(0, s), s.maxSec);
-      assert.equal(sliderPosToSeconds(250, s), s.bronzeMax);
-      assert.equal(sliderPosToSeconds(500, s), s.silverMax);
-      assert.equal(sliderPosToSeconds(750, s), s.goldMax);
+      assert.equal(sliderPosToSeconds(700, s), s.bronzeMax);
+      assert.equal(sliderPosToSeconds(800, s), s.silverMax);
+      assert.equal(sliderPosToSeconds(900, s), s.goldMax);
       assert.equal(sliderPosToSeconds(1000, s), s.minSec);
-      assert.equal(secondsToSliderPos(s.bronzeMax, s), 250);
-      assert.equal(secondsToSliderPos(s.silverMax, s), 500);
-      assert.equal(secondsToSliderPos(s.goldMax, s), 750);
+      assert.equal(secondsToSliderPos(s.bronzeMax, s), 700);
+      assert.equal(secondsToSliderPos(s.silverMax, s), 800);
+      assert.equal(secondsToSliderPos(s.goldMax, s), 900);
     }
   }
 });
