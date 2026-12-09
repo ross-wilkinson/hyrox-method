@@ -83,11 +83,12 @@
       </div>
       <p class="panelLead">
         Heart rate reserve (%HRR, the Karvonen method) is the primary way Zones 1&ndash;5 are set here because raw
-        %HRmax ignores your resting heart rate. Two athletes with the same 190 bpm maximum but resting heart rates of
-        44 vs. 70 bpm both hit 133 bpm at 70% HRmax&mdash;yet that is 61% HRR (moderate-hard aerobic power) for the
-        fitter athlete and 52.5% HRR (easy aerobic base) for the other. Because %HRR tracks %VO2 reserve across
-        fitness levels (Swain &amp; Leutholtz, 1997; ACSM), it aligns far more consistently with Borg perceived exertion
-        across a rower, ski erg, or treadmill than %HRmax alone.
+        %HRmax ignores your resting heart rate. Resting heart rate (HR<sub>rest</sub>) varies across individuals because
+        of body mass, heart size, biological sex, genetics, autonomic tone, and age&mdash;not fitness alone. Because two
+        athletes with the same 190 bpm maximum can have HR<sub>rest</sub> values of 44 vs. 70 bpm, 133 bpm
+        (70% HRmax) represents 61% HRR for one and 52.5% HRR for the other. Normalizing your working heart-rate span
+        (HR<sub>max</sub> &minus; HR<sub>rest</sub>) aligns more closely with %VO2 reserve (Swain &amp; Leutholtz,
+        1997; ACSM) and Borg perceived exertion across a rower, ski erg, or treadmill than raw %HRmax.
       </p>
       <form id="zone-form" class="inputGrid">
         <label class="field">
@@ -186,20 +187,21 @@
       </div>
       <p class="panelLead">
         Drag any station slider&mdash;or type your split as <code>m:ss</code>&mdash;to see where your time sits across the
-        proportional 70 / 10 / 10 / 10 field distribution and how many seconds separate you from the next tier.
+        proportional 70 / 10 / 10 / 10 field distribution and how many seconds separate you from the next cut-off.
       </p>
       <div class="tierLegend" aria-label="Station performance tier key">
-        <span class="tierKeyItem"><span class="tierSwatch seg-red" aria-hidden="true"></span><strong>Priority</strong> 30&ndash;100%</span>
-        <span class="tierKeyItem"><span class="tierSwatch seg-bronze" aria-hidden="true"></span><strong>Bronze</strong> 20&ndash;30%</span>
-        <span class="tierKeyItem"><span class="tierSwatch seg-silver" aria-hidden="true"></span><strong>Silver</strong> 10&ndash;20%</span>
-        <span class="tierKeyItem"><span class="tierSwatch seg-gold" aria-hidden="true"></span><strong>Gold</strong> 0&ndash;10%</span>
+        <span class="tierKeyItem"><span class="tierDot tier-red" aria-hidden="true"></span>Priority</span>
+        <span class="tierKeyItem"><span class="tierDot tier-bronze" aria-hidden="true"></span>Bronze</span>
+        <span class="tierKeyItem"><span class="tierDot tier-silver" aria-hidden="true"></span>Silver</span>
+        <span class="tierKeyItem"><span class="tierDot tier-gold" aria-hidden="true"></span>Gold</span>
       </div>
       <div id="standards-board" class="standards-list"></div>
       <p class="note">
-        <strong>Source.</strong> Gold (0&ndash;10%) and field-median anchors come from RoxHype&rsquo;s global HYROX Open race
-        dataset (177,264+ Men Open and 100,281+ Women Open finishes). Silver (20%) and Bronze (30%) cutoffs are
-        interpolated between Top 10% and median using standard normal quantile ratios. Weights and target heights follow
-        the HYROX 2025/26 Singles Rulebook (R1, section 9).
+        <strong>Source.</strong> Gold (top 10%) and field-median anchors come from RoxHype&rsquo;s global HYROX Open race
+        dataset (177,264+ Men Open and 100,281+ Women Open finishes). Silver (20%) and Bronze (30%) cut-offs are
+        interpolated between Top 10% and median using standard normal quantile ratios, with Priority marking splits
+        slower than the 30% cut-off. Weights and target heights follow the HYROX 2025/26 Singles Rulebook (R1,
+        section 9).
       </p>
     </section>
 
@@ -209,24 +211,41 @@
           <p class="eyebrow">4b &middot; Did you actually get better?</p>
           <h2 id="real-heading">Is the change real? Minimum Detectable Change (MDC<sub>95</sub>)</h2>
         </div>
-        <span class="badgeMeta">MDC<sub>95</sub> = 1.96 &times; &radic;2 &times; TE &approx; 2.77 &times; TE</span>
+        <span class="badgeMeta">MDC<sub>95</sub> = 2.77 &times; typical error</span>
       </div>
       <p class="panelLead">
-        Every repeated fitness test carries day-to-day <strong>Typical Error of Measurement (TE)</strong> on both test days,
-        so the standard deviation of a change score is <strong>SD<sub>&Delta;</sub> = &radic;2 &times; TE &approx; 1.41 &times; TE</strong>.
-        Casual 1.5&times; TE rules sit near that 1-SD mark (~68% confidence), which is too noisy for confident individual
-        decisions. Requiring <strong>MDC<sub>95</sub> = 1.96 &times; &radic;2 &times; TE &approx; 2.77 &times; TE</strong> provides 95%
-        confidence that a change exceeds measurement noise.
+        Every performance test carries day-to-day noise from sleep, hydration, pacing, and motivation. As Alex
+        Hutchinson explores in <em>Endure: Mind, Body, and the Curiously Elastic Limits of Human Performance</em>,
+        perceived effort and pacing are elastic from day to day. Because both your baseline test and today&rsquo;s test
+        include that noise, a real improvement needs to clear the <strong>Minimum Detectable Change
+        (MDC<sub>95</sub> = 2.77 &times; typical error)</strong> to be 95% confident your fitness actually changed
+        rather than reflecting a good day. Changes between <strong>1.4 &times; TE and 2.77 &times; TE</strong> are an
+        early signal worth confirming with one repeat test before changing your training. Pairing MDC<sub>95</sub>
+        with submaximal heart rate for a fixed pace and Borg RPE helps distinguish true physiological adaptation from
+        pacing variance.
       </p>
-      <p class="panelLead">
-        As Alex Hutchinson documents in <em>Endure: Mind, Body, and the Curiously Elastic Limits of Human Performance</em>,
-        perceived exertion and pacing elasticity mean a single good or bad day can shift erg or race splits without
-        underlying physiology changing. Pairing MDC<sub>95</sub> with submaximal heart rate for a fixed pace and Borg RPE
-        separates genuine cardiovascular adaptation from day-to-day mental or pacing variance.
-      </p>
+      <div class="teGuide" aria-label="How to estimate your Typical Error">
+        <div class="teGuideBlock">
+          <h3>How to measure your own Typical Error (TE)</h3>
+          <p>
+            Repeat the same standardized station test or fixed-pace check twice under similar conditions (same warm-up,
+            machine or damper setting, and time of day, 3&ndash;7 days apart) and compute
+            <code>TE = |Test 2 &minus; Test 1| / &radic;2</code>, or take the standard deviation across three or more
+            steady-state checks.
+          </p>
+        </div>
+        <div class="teGuideBlock">
+          <h3>Practical starting values before testing twice</h3>
+          <ul>
+            <li><strong>Submaximal HR at fixed pace:</strong> ~2&ndash;4 bpm</li>
+            <li><strong>SkiErg or RowErg 1,000 m time trial:</strong> ~1.5&ndash;2.5% (~4&ndash;6 s on a 4:00 erg)</li>
+            <li><strong>Sleds, lunges, farmers carry, wall balls:</strong> ~3&ndash;5% (higher variance from surface friction and pacing)</li>
+          </ul>
+        </div>
+      </div>
       <div class="mdcLegend" aria-label="Change interpretation tiers">
-        <span class="pill amber">&lt; 1.41 &times; TE &middot; Within noise</span>
-        <span class="pill bronze">1.41&ndash;2.77 &times; TE &middot; Possible signal (confirm with repeat test)</span>
+        <span class="pill amber">&lt; 1.4 &times; TE &middot; Within noise</span>
+        <span class="pill bronze">1.4&ndash;2.77 &times; TE &middot; Early signal (confirm with repeat test)</span>
         <span class="pill green">&ge; 2.77 &times; TE &middot; Exceeds MDC<sub>95</sub> (likely real change)</span>
       </div>
       <div class="table-wrap"><table id="board"></table></div>

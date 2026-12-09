@@ -3,7 +3,7 @@
 A static teaching page built from my HYROX coaching manual (v1.4): heart-rate-reserve zones that
 work on any machine, the original 38-minute Norwegian 4 × 4 VO2max session, a Gold / Silver /
 Bronze / Priority station standards board for Men Open and Women Open, the readiness gate, and an
-"is the change real?" board that only counts changes bigger than 1.5 × typical error.
+"is the change real?" board anchored to Minimum Detectable Change (MDC95 = 2.77 × typical error).
 
 - `web/` is the page (no build step): `python -m http.server -d web 8000`.
 - Tests: `node --test`.

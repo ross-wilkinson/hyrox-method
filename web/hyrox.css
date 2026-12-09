@@ -545,24 +545,29 @@ rect.prep { fill: var(--prep); }
 }
 
 .cutoffDot,
-.tierSwatch {
+.tierDot {
   width: 9px;
   height: 9px;
-  border-radius: 3px;
+  border-radius: 999px;
   flex: none;
-  border: 1px solid var(--border);
 }
 
+.tier-red { background: var(--r); }
+.tier-bronze { background: var(--bronze); }
+.tier-silver { background: var(--silver); }
+.tier-gold { background: var(--gold); }
+
 .tierLegend {
-  display: flex;
+  display: inline-flex;
   flex-wrap: wrap;
   gap: 8px 18px;
-  padding: 10px 14px;
-  border-radius: 12px;
+  padding: 8px 14px;
+  border-radius: 999px;
   background: var(--surface-2);
   border: 1px solid var(--border);
   font-size: 12.5px;
-  color: var(--fg-secondary);
+  font-weight: 600;
+  color: var(--fg);
 }
 
 .tierKeyItem {
@@ -572,9 +577,44 @@ rect.prep { fill: var(--prep); }
   white-space: nowrap;
 }
 
-.tierKeyItem strong {
+.teGuide {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0 0 14px;
+}
+
+.teGuideBlock {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.teGuideBlock h3 {
+  margin: 0 0 6px;
+  font-size: 13.5px;
+  font-weight: 700;
   color: var(--fg);
-  font-weight: 600;
+}
+
+.teGuideBlock p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--fg-secondary);
+}
+
+.teGuideBlock ul {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--fg-secondary);
+}
+
+.teGuideBlock li + li {
+  margin-top: 3px;
 }
 
 .mdcLegend {
@@ -764,14 +804,21 @@ rect.prep { fill: var(--prep); }
   border-top: 1px solid var(--border);
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
   gap: 10px;
+}
+
+.footerProductGrid > li {
+  display: flex;
 }
 
 .footerProductCard {
   display: flex;
   align-items: center;
   gap: 11px;
-  padding: 10px 12px;
+  width: 100%;
+  height: 100%;
+  padding: 11px 13px;
   border-radius: 14px;
   background: var(--surface-2);
   border: 1px solid var(--border);
@@ -833,6 +880,9 @@ rect.prep { fill: var(--prep); }
 @media (max-width: 760px) {
   .heroKpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .teGuide {
+    grid-template-columns: 1fr;
   }
 }
 

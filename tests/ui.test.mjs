@@ -21,7 +21,7 @@ test('UI invariants: no portfolio bar, squircle favicon intact, separate footer 
 
 test('UI invariants: Zone 5 Maximal intensity and no coaching manual toggle', () => {
   assert.match(modelJs, /name:\s*'Maximal intensity'/);
-  assert.doesNotMatch(html + appJs + modelJs, /maximal aerobic|severe intensity/i);
+  assert.doesNotMatch(html + appJs + modelJs, /\bmaximal aerobic\b|\bsevere intensity\b/i);
   assert.doesNotMatch(html + appJs, /coaching manual/i);
 });
 
@@ -53,10 +53,14 @@ test('UI invariants: clinician-tight US English with no exclamation marks in HTM
 test('UI invariants: de-cluttered spectrum bars, %HRR zone column, MDC95 + Endure, and footer product cards', () => {
   assert.match(html, /class="tierLegend"/);
   assert.ok(!appJs.includes('Priority · 30–100%</strong>'));
+  assert.ok(!appJs.includes('30% &le;'));
+  assert.ok(!html.includes('30&ndash;100%'));
+  assert.doesNotMatch(html + modelJs, /better fat use|fitter athlete|casual 1\.5/i);
   assert.match(appJs, /<th>%HRR/);
   assert.match(html, /MDC<sub>95<\/sub>/);
-  assert.match(html, /Alex Hutchinson/);
+  assert.match(html, /Alex\s+Hutchinson/);
   assert.match(html, /Endure/);
+  assert.match(html, /How to measure your own Typical Error \(TE\)/);
   const cardMatches = html.match(/class="footerProductCard"/g) || [];
   assert.equal(cardMatches.length, 6);
   const iconMatches = html.match(/class="footerProductIcon"/g) || [];

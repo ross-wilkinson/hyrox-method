@@ -72,7 +72,7 @@ export const ZONES = [
     borgAnchor: 'Light – Somewhat hard',
     cr10: '2–3',
     cr10Anchor: 'Weak – Moderate',
-    aim: 'More mitochondria and capillaries, better fat use, bigger stroke volume.',
+    aim: 'Builds mitochondrial density, capillary network, and stroke volume for sustained submaximal aerobic work.',
   },
   {
     id: 'Z3',
@@ -311,13 +311,12 @@ export function readiness({ outOfRange, rhrAboveBaselineBpm, pain }) {
 /**
  * Is a change real?
  * Two separate tests each carry Typical Error of Measurement (TE / SEM), so the standard deviation
- * of the difference score is SD_diff = sqrt(2) * TE (~1.41 * TE). Casual 1.5x rules sit near
- * SD_diff (~68% confidence) and are too noisy for confident individual decisions.
+ * of the difference score is SD_diff = sqrt(2) * TE (~1.41 * TE).
  * Minimum Detectable Change at 95% confidence is MDC_95 = 1.96 * sqrt(2) * TE (~2.77 * TE).
  *
  * Three-tier interpretation:
  * - |delta| < SD_diff (1.41 * TE): 'noise' (within typical day-to-day measurement noise)
- * - SD_diff <= |delta| < MDC_95 (1.41–2.77 * TE): 'possible' (possible signal; confirm with repeat test)
+ * - SD_diff <= |delta| < MDC_95 (1.41–2.77 * TE): 'possible' (early signal; confirm with repeat test)
  * - |delta| >= MDC_95 (>= 2.77 * TE): 'better' or 'worse' (exceeds MDC_95)
  */
 export function sdDiff(typicalError) {
