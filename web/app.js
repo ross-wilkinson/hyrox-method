@@ -150,8 +150,11 @@ function updateHeroHrKpis(a, bands) {
   $('kpi-hrmax-sub').textContent = a.estimated
     ? `HRmax ${bpm(a.hrMax)} est. − HRrest ${bpm(a.hrRest)}`
     : `HRmax ${bpm(a.hrMax)} tested − HRrest ${bpm(a.hrRest)}`;
+  const compactZone = work.zoneLabel
+    .replace(/^Zones (\d+)–(\d+)$/, 'Z$1–Z$2')
+    .replace(/^Zone (\d+)$/, 'Z$1');
   $('kpi-fxf').textContent = `${bpm(work.loBpm)}–${bpm(work.hiBpm)} bpm`;
-  $('kpi-fxf-sub').textContent = `90–95% HRmax · ${Math.round(work.hrrLo * 100)}–${Math.round(work.hrrHi * 100)}% HRR (${work.zoneLabel})`;
+  $('kpi-fxf-sub').innerHTML = `90–95% HRmax · ${Math.round(work.hrrLo * 100)}–${Math.round(work.hrrHi * 100)}% HRR <span class="nowrap">(${compactZone})</span>`;
 }
 
 function allStandardsForDivision(div) {

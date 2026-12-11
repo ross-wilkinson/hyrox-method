@@ -136,6 +136,10 @@
   font-variant-numeric: tabular-nums;
 }
 
+.kpiSub .nowrap {
+  white-space: nowrap;
+}
+
 /* Studio Tab Switcher & Panels */
 #zones,
 #norwegian-4x4,
