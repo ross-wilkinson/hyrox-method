@@ -75,7 +75,7 @@ test('UI invariants: aligned 70/80/90% spectrum cut-off axis, %HRR zone column, 
 });
 
 test('UI invariants: 9th full-width Runs card, 10th full-width Roxzone card below stations, Quick-fill bar, and unified 2-step Section 3', () => {
-  assert.match(html, /href="#standards">Race &amp; Stations<\/a>/);
+  assert.match(html, /href="#standards"[^>]*>Race Predictor<\/a>/);
   assert.ok(!html.includes('href="#predictor"'));
   assert.match(html, /class="unifiedScoreboard"/);
   assert.match(html, /role="tablist"/);
@@ -113,4 +113,51 @@ test('UI invariants: %HRmax / %HRR reconciliation and Norwegian 4x4 physiology d
   assert.match(html, /rowing ergometer/);
   assert.match(html, /stroke volume/);
   assert.doesNotMatch(html + appJs, /\bleverage\b|\bseamless\b|\bdelve\b|\bcrucial\b|\bunlock\b|\bempower\b|\bharness\b/i);
+});
+
+test('Phase 2B: readiness gate and bentoGrid completely removed', () => {
+  assert.ok(!html.includes('id="readiness"'));
+  assert.ok(!html.includes('id="ready-form"'));
+  assert.ok(!html.includes('class="bentoGrid"'));
+  assert.ok(!html.includes('id="kpi-ready"'));
+  assert.doesNotMatch(html, /\b4a\b|\b4b\b/);
+  assert.ok(!appJs.includes('renderReadiness'));
+  assert.ok(!hyroxCss.includes('.bentoGrid'));
+  assert.ok(!hyroxCss.includes('/* Readiness Gate */'));
+});
+
+test('Phase 2B: clickable 4-card heroKpis, 3-tab coaching studio, and hash routing', () => {
+  const kpiBtnMatches = html.match(/class="kpiCard kpiCardAction"/g) || [];
+  assert.equal(kpiBtnMatches.length, 4);
+  assert.match(html, /id="kpi-finish"/);
+  assert.match(html, /id="kpi-retest"/);
+  assert.match(html, /aria-label="Coaching studio workspaces"/);
+  assert.match(html, /id="studio-tab-zones"[^>]*aria-selected="true"/);
+  assert.match(html, /id="studio-tab-predictor"[^>]*aria-selected="false"/);
+  assert.match(html, /id="studio-tab-change"[^>]*aria-selected="false"/);
+  assert.match(html, /id="studio-panel-zones"[^>]*role="tabpanel"/);
+  assert.ok(!/<div id="studio-panel-zones"[^>]*hidden/.test(html));
+  assert.match(html, /id="studio-panel-predictor"[^>]*hidden/);
+  assert.match(html, /id="studio-panel-change"[^>]*hidden/);
+  // #methodology must sit after all 3 studio tabpanels inside <main>
+  assert.ok(html.indexOf('id="studio-panel-change"') < html.indexOf('id="methodology"'));
+  assert.ok(html.indexOf('id="methodology"') < html.indexOf('</main>'));
+  assert.match(appJs, /HASH_TO_STUDIO/);
+  assert.match(appJs, /hashchange/);
+  assert.match(appJs, /updateHeroPredictorKpi/);
+  assert.match(hyroxCss, /scroll-margin-top:\s*72px/);
+});
+
+test('Phase 2B: sticky frosted-glass .unifiedScoreboard and restored mobile nav', () => {
+  const stylesCss = readFileSync(resolve(webDir, 'styles.css'), 'utf8');
+  assert.match(hyroxCss, /\.unifiedScoreboard\s*\{[^}]*position:\s*sticky;[^}]*top:\s*var\(--top-nav-height/);
+  assert.match(hyroxCss, /\.unifiedScoreboard\s*\{[^}]*z-index:\s*25;/);
+  assert.match(hyroxCss, /\.unifiedScoreboard\s*\{[^}]*backdrop-filter:\s*saturate\(180%\) blur\(14px\)/);
+  assert.match(html, /class="navRight"/);
+  assert.match(html, /href="#zones"[^>]*>Zones &amp; 4&times;4<\/a>/);
+  assert.match(html, /href="#standards"[^>]*>Race Predictor<\/a>/);
+  assert.match(html, /href="#change-check"[^>]*>Is the Change Real\?<\/a>/);
+  assert.match(html, /href="#other-projects">Other projects<\/a>/);
+  assert.ok(!stylesCss.includes('.navLinks a {\n    display: none;'));
+  assert.match(stylesCss, /overflow-x:\s*auto;\s*\n\s*white-space:\s*nowrap;/);
 });

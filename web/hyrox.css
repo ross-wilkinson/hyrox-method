@@ -69,6 +69,51 @@
   gap: 4px;
 }
 
+.kpiCardAction {
+  appearance: none;
+  -webkit-appearance: none;
+  font: inherit;
+  text-align: left;
+  width: 100%;
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.kpiCardAction:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.07);
+}
+
+.kpiCardAction:active {
+  transform: translateY(0);
+}
+
+.kpiCardAction:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.kpiTopRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+
+.kpiActionHint {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+  transition: color 0.16s ease;
+}
+
+.kpiCardAction:hover .kpiActionHint {
+  color: var(--accent);
+}
+
 .kpiLabel {
   font-size: 11px;
   font-weight: 700;
@@ -85,28 +130,72 @@
   font-variant-numeric: tabular-nums;
 }
 
-.kpiValue.is-green { color: var(--g); }
-.kpiValue.is-amber { color: var(--a); }
-.kpiValue.is-red { color: var(--r); }
-
 .kpiSub {
   font-size: 12px;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
 
-/* Bento 2-column layout for 4x4 + Readiness */
-.bentoGrid {
-  display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-  gap: 22px;
-  align-items: stretch;
+/* Studio Tab Switcher & Panels */
+#zones,
+#norwegian-4x4,
+#standards,
+#change-check,
+#methodology,
+#other-projects {
+  scroll-margin-top: 72px;
 }
 
-.bentoWide,
-.bentoSide {
+.studioTabsWrap {
+  margin-top: 2px;
+}
+
+.studioTabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 5px;
+  border-radius: 16px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.studioTab {
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 10px 16px;
+  border-radius: 11px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.studioTab:hover {
+  color: var(--fg);
+}
+
+.studioTab[aria-selected="true"] {
+  background: var(--surface-1);
+  color: var(--fg);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.10), 0 0 0 1px var(--border);
+}
+
+.studioTab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.studioPanel {
   display: flex;
   flex-direction: column;
+  gap: 22px;
+}
+
+.studioPanel[hidden] {
+  display: none;
 }
 
 .badgeMeta {
@@ -307,88 +396,8 @@ rect.prep { fill: var(--prep); }
 .sw.prep { background: var(--prep); border: 1px solid var(--border-strong); }
 
 #fxf-note {
-  margin-top: auto;
-  padding-top: 12px;
+  margin-top: 12px;
 }
-
-/* Readiness Gate */
-.checks {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.checkRow {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 10px;
-  padding: 9px 12px;
-  border-radius: 12px;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  font-size: 14px;
-  color: var(--fg);
-  cursor: pointer;
-  transition: border-color 0.15s ease;
-}
-
-.checkRow:hover {
-  border-color: var(--border-strong);
-}
-
-.checkRow input[type="checkbox"] {
-  width: 17px;
-  height: 17px;
-  margin: 0;
-  accent-color: var(--accent);
-  flex: none;
-  cursor: pointer;
-}
-
-.checkRow.inlineField {
-  justify-content: space-between;
-  cursor: default;
-}
-
-.checkRow.inlineField input {
-  width: 82px;
-  padding: 5px 8px;
-  text-align: center;
-  background: var(--surface-1);
-}
-
-.light {
-  margin-top: auto;
-  padding: 14px 16px;
-  border-radius: 14px;
-  border: 1px solid var(--border);
-  font-size: 14.5px;
-  line-height: 1.45;
-}
-
-.light .icon {
-  margin-right: 8px;
-}
-
-.light.green {
-  background: var(--good-bg);
-  border-color: rgba(29, 125, 58, 0.28);
-}
-.light.green .icon { color: var(--g); }
-
-.light.amber {
-  background: var(--warn-bg);
-  border-color: rgba(180, 83, 9, 0.28);
-}
-.light.amber .icon { color: var(--a); }
-
-.light.red {
-  background: var(--bad-bg);
-  border-color: rgba(179, 38, 30, 0.28);
-}
-.light.red .icon { color: var(--r); }
 
 /* Status & medal pills */
 .pill {
@@ -1014,14 +1023,30 @@ rect.prep { fill: var(--prep); }
 }
 
 .unifiedScoreboard {
+  position: sticky;
+  top: var(--top-nav-height, 56px);
+  z-index: 25;
   margin-top: 12px;
-  padding: 16px 18px;
+  padding: 12px 16px;
   border-radius: 18px;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
+  background: var(--scoreboard-bg);
+  backdrop-filter: saturate(180%) blur(14px);
+  -webkit-backdrop-filter: saturate(180%) blur(14px);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
+}
+
+:root[data-theme="dark"] .unifiedScoreboard {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .unifiedScoreboard {
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  }
 }
 
 .stepTabWrap {
@@ -1213,21 +1238,21 @@ rect.prep { fill: var(--prep); }
 .predKpiGrid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
+  gap: 10px;
 }
 
 .predKpi {
-  padding: 14px 16px;
-  border-radius: 14px;
+  padding: 10px 13px;
+  border-radius: 13px;
   background: var(--surface-1);
   border: 1px solid var(--border);
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
 }
 
 .predBigValue {
-  font-size: clamp(24px, 3vw, 32px);
+  font-size: clamp(20px, 2.4vw, 27px);
   font-weight: 700;
   letter-spacing: -0.025em;
   color: var(--fg);
@@ -1241,13 +1266,13 @@ rect.prep { fill: var(--prep); }
 .compositionWrap {
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 6px;
 }
 
 .compositionBar {
   display: flex;
   width: 100%;
-  height: 14px;
+  height: 10px;
   border-radius: 999px;
   overflow: hidden;
   box-shadow: inset 0 0 0 1px var(--border);
@@ -1560,9 +1585,6 @@ rect.prep { fill: var(--prep); }
 }
 
 @media (max-width: 960px) {
-  .bentoGrid {
-    grid-template-columns: 1fr;
-  }
   .standards-list {
     grid-template-columns: 1fr;
   }
@@ -1587,6 +1609,18 @@ rect.prep { fill: var(--prep); }
   }
   .stepTabs {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 680px) {
+  .studioTabs {
+    grid-template-columns: 1fr;
+  }
+  .studioPanel {
+    gap: 16px;
+  }
+  .unifiedScoreboard {
+    position: static;
   }
 }
 

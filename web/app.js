@@ -17,7 +17,6 @@ import {
   hrMaxToReserve,
   parseTimeSeconds,
   predictHyroxRace,
-  readiness,
   reconcileHrTarget,
   secondsToSliderPos,
   sliderPosToSeconds,
@@ -48,11 +47,6 @@ const TIER_BADGE = {
   bronze: { icon: '◆', label: 'Bronze', cls: 'bronze' },
   red: { icon: '■', label: 'Priority', cls: 'red' },
   none: { icon: '', label: '', cls: '' },
-};
-const READY = {
-  green: { icon: '●', label: 'Green' },
-  amber: { icon: '◆', label: 'Amber' },
-  red: { icon: '■', label: 'Red' },
 };
 
 // Default splits per division so every spectrum slider starts at a realistic, varied position.
@@ -164,17 +158,12 @@ function allStandardsForDivision(div) {
   return [...STATION_STANDARDS[div], ROXZONE_STANDARDS[div]];
 }
 
-function updateHeroStationKpi() {
+function updateHeroPredictorKpi() {
   const div = currentDivision();
-  const rows = allStandardsForDivision(div);
-  const counts = { gold: 0, silver: 0, bronze: 0, red: 0 };
-  for (const std of rows) {
-    const sec = userSeconds[div][std.id];
-    const v = stationStandardVerdict(sec, std);
-    if (v.status in counts) counts[v.status] += 1;
-  }
-  $('kpi-stations').textContent = div === 'open-men' ? 'Open Men' : 'Open Women';
-  $('kpi-stations-sub').textContent = `${counts.gold} Gold · ${counts.silver} Silver · ${counts.bronze} Bronze · ${counts.red} Priority`;
+  const divLabel = div === 'open-men' ? 'Open Men' : 'Open Women';
+  const pred = computePrediction(div);
+  $('kpi-finish').textContent = formatRaceTime(pred.totalSec);
+  $('kpi-finish-sub').textContent = `Est. Top ${pred.estimatedOverallPct}% · ${divLabel}`;
 }
 
 function renderZones(a, bands) {
@@ -315,14 +304,14 @@ function updateStationCard(std, sec, source) {
   if (v.status === 'none') {
     badgeEl.innerHTML = '<span class="muted">Use m:ss</span>';
     gapEl.textContent = '';
-    updateHeroStationKpi();
+    updateHeroPredictorKpi();
     if (source !== 'init' && source !== 'fill') renderPredictorLive();
     return;
   }
   const l = TIER_BADGE[v.status];
   badgeEl.innerHTML = `<span class="pill ${l.cls}"><span aria-hidden="true">${l.icon}</span> ${l.label}</span>`;
   gapEl.textContent = v.gapToNext > 0 ? `−${Math.round(v.gapToNext)} s to ${v.nextTier}` : 'Gold cut-off met';
-  updateHeroStationKpi();
+  updateHeroPredictorKpi();
   if (source !== 'init' && source !== 'fill') renderPredictorLive();
 }
 
@@ -723,6 +712,7 @@ function syncPredictorControlsForDivision() {
   syncRoxzoneVenueDisplay(div);
   renderTargetSubcontrols();
   buildGapBoard();
+  updateHeroPredictorKpi();
 }
 
 function applyQuickFill(pctVal) {
@@ -740,6 +730,7 @@ function applyQuickFill(pctVal) {
     }
   }
   buildGapBoard();
+  updateHeroPredictorKpi();
 }
 
 function handleGapBoardClick(e) {
@@ -792,19 +783,6 @@ function handleGapBoardInput(e) {
   renderPredictorLive();
 }
 
-function renderReadiness() {
-  const outOfRange = [...document.querySelectorAll('[data-range]')].map((el) => el.checked);
-  const r = readiness({ outOfRange, rhrAboveBaselineBpm: num('rhr-delta') ?? 0, pain: $('pain').checked });
-  const s = READY[r.status];
-  $('ready-result').className = `light ${r.status}`;
-  $('ready-result').innerHTML = `<span class="icon" aria-hidden="true">${s.icon}</span><strong>${s.label}.</strong> ${r.action}`;
-
-  const kpiReady = $('kpi-ready');
-  kpiReady.textContent = s.label;
-  kpiReady.className = `kpiValue is-${r.status}`;
-  $('kpi-ready-sub').textContent = r.action;
-}
-
 function buildBoard() {
   $('board').innerHTML = `
     <thead><tr><th>Station</th><th>Baseline (s)</th><th>Today (s)</th><th>Typical error (s)</th><th>Verdict (vs. MDC<sub>95</sub>)</th></tr></thead>
@@ -827,12 +805,16 @@ function buildBoard() {
 }
 
 function renderBoard() {
+  let exceedsMdc = 0;
+  let earlySignals = 0;
   STATIONS.forEach((_, i) => {
     const get = (f) => {
       const v = document.querySelector(`[data-i="${i}"][data-f="${f}"]`).value;
       return v === '' ? NaN : Number(v);
     };
     const r = changeVerdict(get('b'), get('t'), get('e'));
+    if (r.status === 'better' || r.status === 'worse') exceedsMdc += 1;
+    else if (r.status === 'possible') earlySignals += 1;
     const l = LIGHT[r.status];
     let detail = '';
     if (r.status === 'possible') {
@@ -844,6 +826,68 @@ function renderBoard() {
     }
     $(`v${i}`).innerHTML = l.cls ? `<span class="pill ${l.cls}"><span aria-hidden="true">${l.icon}</span> ${l.label}</span>${detail}` : l.label;
   });
+
+  const retestEl = $('kpi-retest');
+  const retestSubEl = $('kpi-retest-sub');
+  if (retestEl && retestSubEl) {
+    retestEl.textContent = `${exceedsMdc} of ${STATIONS.length} real`;
+    const verb = exceedsMdc === 1 ? 'exceeds' : 'exceed';
+    retestSubEl.innerHTML = earlySignals > 0
+      ? `${verb} MDC<sub>95</sub> (&ge; 2.77 &times; TE) &middot; ${earlySignals} early`
+      : `${verb} MDC<sub>95</sub> (&ge; 2.77 &times; TE)`;
+  }
+}
+
+const STUDIO_TABS = [
+  ['zones-4x4', 'studio-tab-zones', 'studio-panel-zones'],
+  ['race-predictor', 'studio-tab-predictor', 'studio-panel-predictor'],
+  ['change-check', 'studio-tab-change', 'studio-panel-change'],
+];
+
+const HASH_TO_STUDIO = {
+  '#zones': { tab: 'zones-4x4', targetId: 'zones' },
+  '#norwegian-4x4': { tab: 'zones-4x4', targetId: 'norwegian-4x4' },
+  '#standards': { tab: 'race-predictor', targetId: 'standards' },
+  '#panel-splits': { tab: 'race-predictor', targetId: 'standards', step: 'splits' },
+  '#panel-gains': { tab: 'race-predictor', targetId: 'standards', step: 'gains' },
+  '#change-check': { tab: 'change-check', targetId: 'change-check' },
+};
+
+function setActiveStudioTab(tabKey, { focusTab = false } = {}) {
+  for (const [key, tabId, panelId] of STUDIO_TABS) {
+    const tab = $(tabId);
+    const panel = $(panelId);
+    if (!tab || !panel) continue;
+    const active = key === tabKey;
+    tab.setAttribute('aria-selected', active ? 'true' : 'false');
+    tab.setAttribute('tabindex', active ? '0' : '-1');
+    panel.hidden = !active;
+    if (active && focusTab) tab.focus();
+  }
+  for (const link of document.querySelectorAll('.navLinks a[data-nav-tab]')) {
+    const active = link.getAttribute('data-nav-tab') === tabKey;
+    link.classList.toggle('is-active', active);
+    if (active) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+}
+
+function openStudioTarget(tabKey, targetId, { step = null, scroll = true, behavior = 'smooth', hash = null } = {}) {
+  setActiveStudioTab(tabKey);
+  if (step) setActiveStep(step);
+  if (hash && window.location.hash !== hash) {
+    history.replaceState(null, '', hash);
+  }
+  if (scroll && targetId) {
+    const el = $(targetId);
+    if (el) el.scrollIntoView({ behavior, block: 'start' });
+  }
+}
+
+function applyHashRoute({ scroll = true, behavior = 'auto' } = {}) {
+  const match = HASH_TO_STUDIO[window.location.hash];
+  if (!match) return;
+  openStudioTarget(match.tab, match.targetId, { step: match.step || null, scroll, behavior });
 }
 
 function setActiveStep(step, focusTab = false) {
@@ -905,10 +949,50 @@ $('standards-board').addEventListener('change', (e) => {
     predictorState.venueId = e.target.value;
     syncRoxzoneVenueDisplay(currentDivision());
     buildGapBoard();
+    updateHeroPredictorKpi();
   }
 });
-$('ready-form').addEventListener('input', renderReadiness);
 $('board').addEventListener('input', renderBoard);
+
+document.querySelector('.studioTabs').addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-studio-tab]');
+  if (!btn) return;
+  setActiveStudioTab(btn.getAttribute('data-studio-tab'));
+});
+
+document.querySelector('.studioTabs').addEventListener('keydown', (e) => {
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'Home' && e.key !== 'End') return;
+  e.preventDefault();
+  const keys = STUDIO_TABS.map(([k]) => k);
+  const currentIdx = keys.findIndex((k) => $(STUDIO_TABS.find(([key]) => key === k)[1])?.getAttribute('aria-selected') === 'true');
+  const idx = currentIdx >= 0 ? currentIdx : 0;
+  let nextIdx = idx;
+  if (e.key === 'Home') nextIdx = 0;
+  else if (e.key === 'End') nextIdx = keys.length - 1;
+  else if (e.key === 'ArrowRight') nextIdx = (idx + 1) % keys.length;
+  else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + keys.length) % keys.length;
+  setActiveStudioTab(keys[nextIdx], { focusTab: true });
+});
+
+$('hero-kpis').addEventListener('click', (e) => {
+  const card = e.target.closest('[data-studio-tab]');
+  if (!card) return;
+  const tabKey = card.getAttribute('data-studio-tab');
+  const targetId = card.getAttribute('data-studio-target');
+  openStudioTarget(tabKey, targetId, { behavior: 'smooth', hash: targetId ? `#${targetId}` : null });
+});
+
+document.querySelector('.navLinks').addEventListener('click', (e) => {
+  const link = e.target.closest('a[data-nav-tab]');
+  if (!link) return;
+  e.preventDefault();
+  const tabKey = link.getAttribute('data-nav-tab');
+  const href = link.getAttribute('href');
+  const targetId = href?.startsWith('#') ? href.slice(1) : null;
+  openStudioTarget(tabKey, targetId, { behavior: 'smooth', hash: href });
+});
+
+window.addEventListener('hashchange', () => applyHashRoute({ scroll: true, behavior: 'smooth' }));
 
 $('target-mode-pick').addEventListener('change', (e) => {
   const val = e.target.value;
@@ -922,6 +1006,7 @@ $('target-mode-pick').addEventListener('change', (e) => {
     renderTargetSubcontrols();
   }
   buildGapBoard();
+  updateHeroPredictorKpi();
 });
 
 $('target-subcontrols').addEventListener('click', (e) => {
@@ -972,6 +1057,7 @@ $('btn-clone-self').addEventListener('click', () => {
   if (radio) radio.checked = true;
   renderTargetSubcontrols();
   buildGapBoard();
+  updateHeroPredictorKpi();
 });
 
 $('btn-reset-target').addEventListener('click', () => {
@@ -982,6 +1068,7 @@ $('btn-reset-target').addEventListener('click', () => {
   if (radio) radio.checked = true;
   renderTargetSubcontrols();
   buildGapBoard();
+  updateHeroPredictorKpi();
 });
 
 $('gap-board').addEventListener('click', handleGapBoardClick);
@@ -993,5 +1080,5 @@ $('gap-board').addEventListener('change', (e) => {
 });
 
 renderAll();
-renderReadiness();
 renderBoard();
+applyHashRoute({ scroll: true, behavior: 'auto' });
